@@ -126,7 +126,7 @@ Releases are automatic through GitHub Actions.
 1. Update the version in `package.json` and `package.blood` together.
 2. Move the changelog entries into a dated section in `CHANGELOG.md`.
 3. Commit with a conventional message, for example `chore(release): v0.2.0`.
-4. Tag and push:
+4. Tag and push the new version, for example `v0.2.0`:
    ```sh
    git tag v0.2.0
    git push origin v0.2.0

@@ -30,12 +30,13 @@ A high-contrast terminal typing trainer inspired by Monkeytype, written in [Bloo
 ## Features
 
 - **Four practice modes:** timed (`15`, `30`, `60`, `120` seconds), words (`15`, `30`, `60`, `120` words), quotes, and endless zen.
-- **Modifiers:** punctuation and numbers, toggled from the header or the command line.
-- **Live telemetry:** WPM, accuracy, consistency, keystroke latency, raw/error counts, and a cadence heatmap.
-- **Live keyboard:** highlights the next expected key, your most recent key, and recent error keys.
-- **Responsive layout:** adapts to wide, medium, narrow, and short terminals; hides non-essential panels when space is tight.
-- **Mouse and keyboard:** click header controls or use the command line with `esc`.
-- **Single native binary:** compiled with Blood, distributed through one npm package for Linux, macOS, and Windows.
+- **Languages:** TypeScript, Python, Rust, Go code snippets, English top 200, English 1k, and curated quotes.
+- **Seven themes with live preview:** OLED Terminal, Monokai Pro, Tokyo Night, Nord, Dracula, Gruvbox Dark, and Solarized Dark.
+- **Command palette:** press `esc` for a searchable, arrow-key-navigable menu for appearance, session, language, theme, and actions.
+- **Post-test results:** net WPM, accuracy, raw speed, characters, consistency, duration, telemetry cards, and a per-key most-missed-keys heatmap.
+- **Live telemetry:** timer, live WPM, compact keyboard visualizer with next/error/pressed key highlights.
+- **Modifiers:** punctuation and numbers, toggled from the header or the command palette.
+- **Responsive layout:** adapts to wide, medium, narrow, and short terminals.
 
 ## Install
 
@@ -69,23 +70,22 @@ Requirements:
 | `backspace` | remove the previous character |
 | `ctrl-c` | quit |
 
-### Command line
+### Command palette
 
-Press `esc` and type:
+Press `esc` and browse or search with `↑`/`↓` and `enter`:
 
-```text
-time        words        quote        zen
-punctuation numbers
-15          30           60           120
-restart     status       clear        help       quit
-```
+- **Appearance:** Theme, Live Keyboard View, Caret Style
+- **Session:** Test Mode, Language, Punctuation & Numbers
+- **Actions:** Restart Test
+
+Language and theme pickers open as submenus. Press `←` to go back, and `esc` to close (theme previews are reverted if canceled). Quick commands such as `time`, `words`, `quote`, `zen`, `punctuation`, `numbers`, `15`, `30`, `60`, `120`, `restart`, and `quit` also still work when typed in the palette.
 
 ### Header controls
 
 - `@ punctuation` and `# numbers` toggle modifiers.
 - `time`, `words`, `quote`, and `zen` switch modes.
 - `15`, `30`, `60`, and `120` set the duration (time mode) or word count (words mode).
-- `⚙` opens the command line.
+- `⚙` opens the command palette.
 
 ## Development
 

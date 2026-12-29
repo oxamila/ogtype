@@ -6,6 +6,22 @@ tagged as `vX.Y.Z` and published automatically by the release workflow.
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-29
+
+### Added
+
+- Redesigned live typing screen with a compact keyboard reference and a cleaner centered layout.
+- ESC command palette with searchable categories, arrow-key navigation, and submenus for Theme and Language.
+- Language picker with TypeScript, Python, Rust, Go, English, English 1k, and curated quotes.
+- Theme picker with live preview: OLED Terminal, Monokai Pro, Tokyo Night, Nord, Dracula, Gruvbox Dark, and Solarized Dark.
+- Post-test results screen with net WPM, accuracy, raw speed, characters, consistency, duration, final telemetry cards, most-missed-keys heatmap, and restart/next actions.
+- Command palette options for live keyboard visibility, caret style, test mode, language, punctuation/numbers, theme, and restart.
+
+### Changed
+
+- Custom palette is now theme-aware across every screen and overlay.
+- Most-missed keys are tracked per key and rendered as an error-intensity keyboard after each test.
+
 ## [0.1.1] - 2026-12-29
 
 ### Changed

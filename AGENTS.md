@@ -37,9 +37,9 @@ blood build ogtype.main -o dist/ogtype
 
 ## Architecture
 
-- `engine.blood` — pure typing state machine: modes, target generation, typing, backspace, stats, command execution, key event handling.
-- `main.blood` — responsive TUI: colors, header controls, typing arena, keyboard visualizer, telemetry cards, footer, `Msg`/`update`, `main`.
-- `texts.blood` — word list, quotes, punctuation, command list, keyboard rows.
+- `engine.blood` — pure typing state machine: modes, languages, themes, typing, backspace, stats, per-key error tracking, command palette and submenu state.
+- `main.blood` — theme palettes and responsive TUI: live typing arena, compact keyboard, command/language/theme overlays, post-test results and missed-key heatmap.
+- `texts.blood` — word list, quotes, code snippets, punctuation, command names, keyboard rows.
 - `engine_tests.blood`, `ui_tests.blood` — Blood tests using `tui.TestApp` for headless rendering.
 - `bin/ogtype.js` — CLI launcher. Supports `--help`, `--version`, `OGTYPE_BIN`, and maps platform/arch to `vendor/`.
 - `scripts/check-commits.mjs` — validates Conventional Commits.
