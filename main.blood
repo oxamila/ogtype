@@ -109,12 +109,16 @@ priv fn latency_bars(samples: Vec<u64>, width: u64) -> str {
     let out = ""
     let n = samples.len()
     let w = if width < 4u64 { 4u64 } else { width }
+    let count = if w < 3u64 { 1u64 } else { (w + 1u64) / 2u64 }
     let peak = latency_peak(samples)
-    for col in 0..w {
+    for col in 0..count {
+        if col > 0u64 {
+            out.push(" ")
+        }
         let value = if n == 0u64 {
             0u64
         } else {
-            let ix = (col * n) / w
+            let ix = (col * n) / count
             samples[ix]
         }
         let scaled = (value * 8u64) / peak
@@ -285,44 +289,49 @@ priv fn draw_utilities(mut v: tui.View<Msg>) {
     v.text("◉", foreground: c_outline())
 }
 
+priv fn draw_utils_row(mut v: tui.View<Msg>) {
+    v.row_keyed("utils", gap: 2, align: .Center) { mut v =>
+        draw_utilities(mut v)
+    }
+}
+
+priv fn draw_pill(s: State, mut v: tui.View<Msg>) {
+    let sep = c_outline_variant()
+    v.box_keyed("pill", background: bg_low(), padding: .xy(1, 0), height: .fixed(1), align: .Center) { mut v =>
+        v.row_keyed("controls", gap: 1, align: .Center) { mut v =>
+            draw_modifiers(s, mut v)
+            v.text("│", foreground: sep)
+            draw_modes(s, mut v)
+            v.text("│", foreground: sep)
+            draw_durations(s, mut v)
+        }
+    }
+}
+
 priv fn draw_header(s: State, mut v: tui.View<Msg>, cols: u64, now_ns: u64) {
     let sep = c_outline_variant()
-    if cols >= 108u64 {
+    if cols >= 84u64 {
         v.row_keyed("header", width: .Fill, justify: .SpaceBetween, align: .Center, padding: .xy(1, 0)) { mut v =>
             draw_brand(mut v, now_ns)
-            v.row_keyed("controls", gap: 1, align: .Center) { mut v =>
-                draw_modifiers(s, mut v)
-                v.text("│", foreground: sep)
-                draw_modes(s, mut v)
-                v.text("│", foreground: sep)
-                draw_durations(s, mut v)
-                draw_utilities(mut v)
-            }
+            draw_pill(s, mut v)
+            draw_utils_row(mut v)
         }
-    } else if cols >= 68u64 {
+    } else if cols >= 62u64 {
         v.col_keyed("header", width: .Fill, align: .Center, gap: 0) { mut v =>
-            v.row_keyed("h1", width: .Fill, justify: .SpaceBetween, padding: .xy(1, 0)) { mut v =>
+            v.row_keyed("h1", width: .Fill, justify: .SpaceBetween, align: .Center, padding: .xy(1, 0)) { mut v =>
                 draw_brand(mut v, now_ns)
-                v.row_keyed("utils", gap: 1, align: .Center) { mut v =>
-                    draw_utilities(mut v)
-                }
+                draw_utils_row(mut v)
             }
-            v.row_keyed("controls", gap: 1, align: .Center) { mut v =>
-                draw_modifiers(s, mut v)
-                v.text("│", foreground: sep)
-                draw_modes(s, mut v)
-                v.text("│", foreground: sep)
-                draw_durations(s, mut v)
+            v.row_keyed("pill-row", width: .Fill, justify: .Center, align: .Center) { mut v =>
+                draw_pill(s, mut v)
             }
         }
     } else {
         v.col_keyed("header", width: .Fill, align: .Center, gap: 0) { mut v =>
-            v.row_keyed("h1", width: .Fill, justify: .SpaceBetween, padding: .xy(1, 0)) { mut v =>
+            v.row_keyed("h1", width: .Fill, justify: .SpaceBetween, align: .Center, padding: .xy(1, 0)) { mut v =>
                 draw_brand(mut v, now_ns)
                 if cols >= 26u64 {
-                    v.row_keyed("utils", gap: 1, align: .Center) { mut v =>
-                        draw_utilities(mut v)
-                    }
+                    draw_utils_row(mut v)
                 }
             }
             v.row_keyed("controls", gap: 1, align: .Center) { mut v =>
@@ -340,8 +349,8 @@ priv fn draw_header(s: State, mut v: tui.View<Msg>, cols: u64, now_ns: u64) {
 }
 
 priv fn draw_arena(s: State, mut v: tui.View<Msg>, cols: u64) {
-    let content_w = if cols > 112u64 {
-        100u64
+    let content_w = if cols > 84u64 {
+        70u64
     } else if cols > 16u64 {
         cols - 10u64
     } else if cols > 4u64 {
@@ -370,7 +379,7 @@ priv fn draw_arena(s: State, mut v: tui.View<Msg>, cols: u64) {
                 }
             }
             v.row_keyed("reset-wrap", width: .Fill, justify: .Center) { mut v =>
-                v.text("↻  tab · restart", foreground: c_outline(), dim: true)
+                v.text("↻  TAB", foreground: c_outline(), dim: true)
                 v.on_click(Msg.Restart)
             }
         }
@@ -406,22 +415,28 @@ priv fn last_error_code(s: State) -> u8 {
     }
 }
 
-priv fn key_colors(s: State, key: u8, next: u8) -> (ui.tokens.PackedColor, ui.tokens.PackedColor, bool) {
+priv fn key_colors(s: State, key: u8, next: u8) -> (ui.tokens.PackedColor, ui.tokens.PackedColor, ui.tokens.PackedColor, bool) {
     if next != 0u8 && key == next {
-        return (c_primary(), c_on_primary(), true)
+        return (ink(0x143d2d), c_primary(), c_primary(), true)
     }
     let err = last_error_code(s)
     if err != 0u8 && key == err {
-        return (c_error_bg(), c_tertiary(), false)
+        return (ink(0x4a0a10), ink(0xff7886), c_tertiary(), false)
     }
     let last = last_key_code(s)
     if last != 0u8 && key == last {
-        return (bg_high(), c_on_surface(), false)
+        return (bg_high(), ink(0x2a7f63), c_on_surface(), false)
     }
-    (bg_low(), c_outline(), false)
+    (bg_low(), bg_high(), c_outline(), false)
 }
 
-priv fn draw_keyboard(s: State, mut v: tui.View<Msg>) {
+priv fn key_label(k: u8) -> str {
+    let label = ""
+    label.push_byte(k & 127u8)
+    label
+}
+
+priv fn draw_keyboard_compact(s: State, mut v: tui.View<Msg>) {
     let next = next_key_code(s)
     v.col_keyed("keyboard", width: .Fill, align: .Center, gap: 0) { mut v =>
         for r in 0..3u64 {
@@ -430,15 +445,35 @@ priv fn draw_keyboard(s: State, mut v: tui.View<Msg>) {
                 v.row_keyed("krow", gap: 1, align: .Center) { mut v =>
                     for j in 0..row_chars.len() {
                         let k = row_chars.byte(j)
-                        let (bg, fg, bold) = key_colors(s, k, next)
-                        let label = ""
-                        label.push_byte(k & 127u8)
-                        v.text(label, width: .fixed(5), align: .Center, foreground: fg, background: bg, bold: bold)
+                        let (bg, _border, fg, bold) = key_colors(s, k, next)
+                        v.text(key_label(k), width: .fixed(5), align: .Center, foreground: fg, background: bg, bold: bold)
                     }
                 }
             }
         }
-        let (space_bg, space_fg, space_bold) = key_colors(s, 32u8, next)
+        let (space_bg, _space_border, space_fg, space_bold) = key_colors(s, 32u8, next)
+        v.text("space", width: .fixed(59), align: .Center, foreground: space_fg, background: space_bg, bold: space_bold)
+    }
+}
+
+priv fn draw_keyboard_boxed(s: State, mut v: tui.View<Msg>) {
+    let next = next_key_code(s)
+    v.col_keyed("keyboard", width: .Fill, align: .Center, gap: 1) { mut v =>
+        for r in 0..3u64 {
+            let row_chars = KEY_ROWS[r]
+            v.indexed(r) { mut v =>
+                v.row_keyed("krow", gap: 1, align: .Center) { mut v =>
+                    for j in 0..row_chars.len() {
+                        let k = row_chars.byte(j)
+                        let (bg, border, fg, bold) = key_colors(s, k, next)
+                        v.box_keyed("keycap", width: .fixed(5), height: .fixed(3), border: .Rounded, border_color: border, background: bg, align: .Center, justify: .Center) { mut v =>
+                            v.text(key_label(k), foreground: fg, bold: bold)
+                        }
+                    }
+                }
+            }
+        }
+        let (space_bg, _space_border, space_fg, space_bold) = key_colors(s, 32u8, next)
         v.text("space", width: .fixed(59), align: .Center, foreground: space_fg, background: space_bg, bold: space_bold)
     }
 }
@@ -446,7 +481,7 @@ priv fn draw_keyboard(s: State, mut v: tui.View<Msg>) {
 priv fn card_box() -> tui.Box {
     tui.Box {
         width: .FillWeight(1),
-        height: .fixed(8),
+        height: .fixed(9),
         border: .Rounded,
         border_color: c_outline_variant(),
         background: bg_lowest(),
@@ -465,11 +500,14 @@ priv fn draw_card_header(mut v: tui.View<Msg>, label: str, badge: str, color: ui
 
 priv fn draw_wpm_card(s: State, mut v: tui.View<Msg>, inner_w: u64) {
     v.col_keyed("wpm-card", card_box()) { mut v =>
-        draw_card_header(mut v, "WPM_RATE", "LIVE", c_secondary())
+        draw_card_header(mut v, "◈ WPM_RATE", "LIVE", c_secondary())
+        v.spacer(.Fill, .fixed(1))
+        v.spacer(.Fill, .fixed(1))
         v.row_keyed("wpm-val", gap: 1, align: .Center) { mut v =>
             v.text(dec(s.wpm()), foreground: c_on_surface(), bold: true)
             v.text("wpm", foreground: c_outline())
         }
+        v.spacer(.Fill, .fixed(1))
         let peak = if s.wpm_samples.len() == 0u64 { 120u64 } else {
             let hi = 1u64
             for i in 0..s.wpm_samples.len() {
@@ -479,14 +517,15 @@ priv fn draw_wpm_card(s: State, mut v: tui.View<Msg>, inner_w: u64) {
         }
         let w = if inner_w < 6u64 { 6u64 } else if inner_w > 32u64 { 32u64 } else { inner_w }
         v.text(sparkline(s.wpm_samples, w, peak), foreground: c_secondary(), width: .Fill)
+        v.spacer(.Fill, .fixed(1))
     }
 }
 
 priv fn draw_precision_card(s: State, mut v: tui.View<Msg>, inner_w: u64) {
     let bar_w = if inner_w >= 18u64 { 16u64 } else if inner_w >= 12u64 { 12u64 } else if inner_w >= 8u64 { 8u64 } else { 4u64 }
-    let badge_text = if inner_w >= 20u64 { "OPTIMAL" } else { "OK" }
+    let badge_text = if inner_w >= 17u64 { "OPTIMAL" } else { "OK" }
     v.col_keyed("precision-card", card_box()) { mut v =>
-        draw_card_header(mut v, "PRECISION", badge_text, c_primary())
+        draw_card_header(mut v, "◎ PRECISION", badge_text, c_primary())
         v.rich(width: .Fill, height: .fixed(1)) { mut v =>
             v.span("ACC ", foreground: c_outline())
             v.span(accuracy_label(s), foreground: c_primary(), bold: true)
@@ -508,6 +547,7 @@ priv fn draw_precision_card(s: State, mut v: tui.View<Msg>, inner_w: u64) {
             v.span(cfull, foreground: c_secondary())
             v.span(cempty, foreground: bg_highest())
         }
+        v.spacer(.Fill, .fixed(1))
         let foot = "ERR: "
         std.text.push_u64(mut foot, s.errors)
         foot.push("  RAW: ")
@@ -518,15 +558,17 @@ priv fn draw_precision_card(s: State, mut v: tui.View<Msg>, inner_w: u64) {
 
 priv fn draw_latency_card(s: State, mut v: tui.View<Msg>, inner_w: u64) {
     v.col_keyed("latency-card", card_box()) { mut v =>
-        draw_card_header(mut v, "LATENCY", "p95", c_tertiary())
+        draw_card_header(mut v, "◆ LATENCY", "p95", c_tertiary())
+        v.spacer(.Fill, .fixed(1))
+        v.spacer(.Fill, .fixed(1))
         v.row_keyed("lat-val", gap: 1, align: .Center) { mut v =>
             v.text(dec(s.latency_avg_ms()), foreground: c_on_surface(), bold: true)
             v.text("ms avg", foreground: c_outline())
         }
+        v.spacer(.Fill, .fixed(1))
+        v.spacer(.Fill, .fixed(1))
         let w = if inner_w < 6u64 { 6u64 } else if inner_w > 32u64 { 32u64 } else { inner_w }
         v.text(latency_bars(s.latency, w), foreground: c_tertiary(), width: .Fill)
-        let caption = if inner_w >= 18u64 { "keystroke interval" } else { "interval" }
-        v.text(caption, foreground: c_outline_variant(), width: .Fill)
     }
 }
 
@@ -545,10 +587,19 @@ priv fn heat_color(level: u8) -> ui.tokens.PackedColor {
 }
 
 priv fn draw_cadence_card(s: State, mut v: tui.View<Msg>, inner_w: u64) {
-    let heat_cols = if inner_w < 14u64 { inner_w } else { 14u64 }
-    let cols_u = if heat_cols < 4u64 { 4u64 } else { heat_cols }
+    let heat_cols = if inner_w < 5u64 {
+        2u64
+    } else if inner_w > 26u64 {
+        12u64
+    } else {
+        (inner_w + 1u64) / 2u64
+    }
+    let cols_u = heat_cols
+    let total_cells = 4u64 * cols_u
+    let badge = if inner_w >= 16u64 { "STREAK" } else { "HOT" }
     v.col_keyed("cadence-card", card_box()) { mut v =>
-        draw_card_header(mut v, "CADENCE", "STREAK", c_primary())
+        draw_card_header(mut v, "▦ CADENCE", badge, c_primary())
+        v.spacer(.Fill, .fixed(1))
         v.row_keyed("cad-val", gap: 1, align: .Center) { mut v =>
             v.text(dec(s.keystrokes), foreground: c_on_surface(), bold: true)
             v.text("keys", foreground: c_outline())
@@ -556,7 +607,11 @@ priv fn draw_cadence_card(s: State, mut v: tui.View<Msg>, inner_w: u64) {
         for row in 0..4u64 {
             v.rich(width: .Fill, height: .fixed(1)) { mut v =>
                 for col in 0..cols_u {
-                    let idx = row * cols_u + col
+                    if col > 0u64 {
+                        v.span(" ")
+                    }
+                    let raw_idx = row * cols_u + col
+                    let idx = if s.cadence.len() == 0u64 { 0u64 } else { (raw_idx * s.cadence.len()) / total_cells }
                     let level = if idx < s.cadence.len() { s.cadence[idx] } else { 0u8 }
                     v.span("■", foreground: heat_color(level))
                 }
@@ -608,7 +663,7 @@ priv fn draw_telemetry(s: State, mut v: tui.View<Msg>, cols: u64, rows: u64) {
         draw_compact_metrics(s, mut v, cols)
         return
     }
-    if cols >= 72u64 {
+    if cols >= 76u64 {
         let raw = (cols - 5u64) / 4u64
         let inner = if raw > 4u64 { raw - 4u64 } else { 6u64 }
         v.row_keyed("telemetry", width: .Fill, gap: 1) { mut v =>
@@ -617,7 +672,7 @@ priv fn draw_telemetry(s: State, mut v: tui.View<Msg>, cols: u64, rows: u64) {
             draw_latency_card(s, mut v, inner)
             draw_cadence_card(s, mut v, inner)
         }
-    } else if cols >= 48u64 && rows >= 27u64 {
+    } else if cols >= 48u64 && rows >= 30u64 {
         let raw = (cols - 3u64) / 2u64
         let inner = if raw > 4u64 { raw - 4u64 } else { 6u64 }
         v.col_keyed("telemetry-grid", width: .Fill, gap: 1) { mut v =>
@@ -670,20 +725,29 @@ priv fn draw_footer(s: State, mut v: tui.View<Msg>, cols: u64) {
 }
 
 pub fn draw(s: State, mut v: tui.View<Msg>) {
-    let cols = v.width().to_u64()
+    let view_cols = v.width().to_u64()
     let rows = v.height().to_u64()
+    let frame = if view_cols > 96u64 { 96u64 } else { view_cols }
+    let cols = if frame > 2u64 { frame - 2u64 } else { frame }
     let now_ns = v.now()
-    let show_keyboard = cols >= 68u64 && rows >= 24u64
-    v.col_keyed("root", width: .Fill, height: .Fill, background: bg_base(), padding: .xy(1, 0)) { mut v =>
-        draw_header(s, mut v, cols, now_ns)
-        v.col_keyed("body", width: .Fill, height: .Fill, align: .Center, justify: .Center, gap: 1) { mut v =>
-            draw_arena(s, mut v, cols)
-            if show_keyboard {
-                draw_keyboard(s, mut v)
+    let show_keyboard = cols >= 66u64 && rows >= 24u64
+    let boxed_keyboard = show_keyboard && rows >= 34u64
+    v.col_keyed("root", width: .Fill, height: .Fill, background: bg_base(), align: .Center) { mut v =>
+        v.col_keyed("frame", width: .Fill, max_width: 96u16, height: .Fill, gap: 0, padding: .xy(1, 0)) { mut v =>
+            draw_header(s, mut v, cols, now_ns)
+            v.col_keyed("body", width: .Fill, height: .Fill, align: .Center, justify: .Center, gap: 1) { mut v =>
+                draw_arena(s, mut v, cols)
+                if show_keyboard {
+                    if boxed_keyboard {
+                        draw_keyboard_boxed(s, mut v)
+                    } else {
+                        draw_keyboard_compact(s, mut v)
+                    }
+                }
+                draw_telemetry(s, mut v, cols, rows)
             }
-            draw_telemetry(s, mut v, cols, rows)
+            draw_footer(s, mut v, cols)
         }
-        draw_footer(s, mut v, cols)
     }
 }
 
