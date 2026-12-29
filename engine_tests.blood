@@ -1,18 +1,20 @@
 namespace ogtype
 
-test "new state starts idle with generated target" {
+test "new state starts idle with generated code target" {
     let s = State.new()
     assert s.phase is .Idle
     assert s.target.len() > 0u64
     assert s.keystrokes == 0u64
     assert s.accuracy_tenths() == 1000u64
     assert s.wpm() == 0u64
+    assert s.language is .CodeTypeScript
 }
 
 test "modes generate targets and words uses duration as count" {
     let s = State.new()
     s.mode = .Words
     s.duration = 15u64
+    s.language = .English200
     s.reset()
     assert s.target.split(" ").len() == 15u64
     s.punctuation = true
@@ -29,9 +31,23 @@ test "modes generate targets and words uses duration as count" {
     assert s.target.len() > 100u64
 }
 
+test "code languages generate keyword-rich targets" {
+    let s = State.new()
+    s.language = .CodePython
+    s.reset()
+    assert s.target.contains("def") || s.target.contains("async") || s.target.contains("return")
+    s.language = .CodeRust
+    s.reset()
+    assert s.target.contains("fn") || s.target.contains("pub")
+    s.language = .CodeGo
+    s.reset()
+    assert s.target.contains("func")
+}
+
 test "typing correct characters updates wpm accuracy and finishes words" {
     let s = State.new()
     s.mode = .Words
+    s.language = .English200
     s.target = "abc"
     s.typed.clear()
     let a = s.type_byte(97u8, 1_000_000_000u64)
@@ -45,9 +61,10 @@ test "typing correct characters updates wpm accuracy and finishes words" {
     assert s.errors == 0u64
     assert s.accuracy_tenths() == 1000u64
     assert s.wpm() == 36u64
+    assert s.raw_wpm() == 36u64
 }
 
-test "wrong keys count errors and backspace removes last char" {
+test "wrong keys count errors per key and backspace removes last char" {
     let s = State.new()
     s.mode = .Words
     s.target = "abc"
@@ -58,6 +75,7 @@ test "wrong keys count errors and backspace removes last char" {
     assert s.errors == 1u64
     assert s.correct_keystrokes == 1u64
     assert s.accuracy_tenths() == 500u64
+    assert s.key_errors[120u64] >= 1u8
     assert s.typed.len() == 2u64
     s.backspace()
     assert s.typed.len() == 1u64
@@ -80,23 +98,63 @@ test "time mode finishes when the duration elapses" {
     assert s.phase is .Finished
     assert s.timer_seconds() == 0u64
     assert s.wpm_samples.len() >= 1u64
+    assert s.elapsed_tenths() == 150u64
 }
 
-test "command line switches mode and quits" {
+test "command line quick commands and palette selection work" {
     let s = State.new()
-    s.command_open = true
+    s.overlay = .Command
     s.command_text = "words"
     let enter = terminal.Event.Key { code: terminal.KEY_ENTER, mods: 0u8, kind: terminal.KEY_PRESS }
     assert s.handle_event(enter) is .Redraw
     assert s.mode is .Words
-    assert !s.command_open
-    s.command_open = true
+    assert s.overlay is .None
+    s.overlay = .Command
     s.command_text = "15"
     assert s.handle_event(enter) is .Redraw
     assert s.duration == 15u64
-    s.command_open = true
+    s.overlay = .Command
     s.command_text = "quit"
     assert s.handle_event(enter) is .Quit
+}
+
+test "language and theme overlays select entries" {
+    let s = State.new()
+    s.overlay = .Language
+    s.command_text = ""
+    s.command_selected = 1u64
+    let enter = terminal.Event.Key { code: terminal.KEY_ENTER, mods: 0u8, kind: terminal.KEY_PRESS }
+    assert s.handle_event(enter) is .Redraw
+    assert s.language is .CodePython
+    assert s.overlay is .None
+    s.overlay = .Theme
+    s.theme_origin = .Oled
+    s.theme_preview = .Oled
+    s.has_theme_preview = true
+    s.command_text = ""
+    s.command_selected = 1u64
+    let down = terminal.Event.Key { code: terminal.KEY_DOWN, mods: 0u8, kind: terminal.KEY_PRESS }
+    assert s.handle_event(down) is .Redraw
+    assert s.theme_preview is .TokyoNight
+    assert s.handle_event(enter) is .Redraw
+    assert s.theme is .TokyoNight
+    assert s.overlay is .None
+}
+
+test "escape returns picker to command palette and theme cancel restores" {
+    let s = State.new()
+    s.overlay = .Theme
+    s.theme_origin = .Nord
+    s.theme_preview = .Dracula
+    s.has_theme_preview = true
+    let esc = terminal.Event.Key { code: terminal.KEY_ESCAPE, mods: 0u8, kind: terminal.KEY_PRESS }
+    assert s.handle_event(esc) is .Redraw
+    assert s.overlay is .None
+    assert s.theme is .Nord
+    s.overlay = .Language
+    let left = terminal.Event.Key { code: terminal.KEY_LEFT, mods: 0u8, kind: terminal.KEY_PRESS }
+    assert s.handle_event(left) is .Redraw
+    assert s.overlay is .Command
 }
 
 test "wrap target keeps all bytes and respects width" {

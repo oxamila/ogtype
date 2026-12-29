@@ -1,39 +1,76 @@
 namespace ogtype
 
-test "wide view renders brand arena keyboard and telemetry" {
+test "wide live view renders brand arena keyboard and live footer" {
     let s = State.new()
     let app = tui.TestApp<Msg>.new(120u16, 36u16)
     let _ = app.draw() { mut v => draw(s, mut v) }
     assert app.contains("ogtype")
-    assert app.contains("WPM_RATE") && app.contains("PRECISION") && app.contains("LATENCY") && app.contains("CADENCE")
-    assert app.contains("tab") && app.contains("command line")
+    assert app.contains("time") && app.contains("words") && app.contains("quote") && app.contains("zen")
     assert app.contains("Q") && app.contains("space")
+    assert app.contains("tab") && app.contains("command line")
+    assert app.contains("wpm")
 }
 
-test "80x24 view stays useful with inline bar and no overflow crash" {
+test "80x24 view stays compact and usable" {
     let s = State.new()
     let app = tui.TestApp<Msg>.new(80u16, 24u16)
     let _ = app.draw() { mut v => draw(s, mut v) }
     assert app.contains("ogtype")
-    assert app.contains("WPM_RATE") && app.contains("CADENCE")
-    assert app.contains("time") && app.contains("words") && app.contains("quote") && app.contains("zen")
+    assert app.contains("time") && app.contains("30")
+    assert app.contains("Q") && app.contains("space")
+    assert app.contains("tab") && app.contains("command line")
 }
 
-test "narrow and short views switch to compact telemetry and hints" {
+test "narrow and short views hide the keyboard and keep the footer compact" {
     let s = State.new()
     let app = tui.TestApp<Msg>.new(58u16, 22u16)
     let _ = app.draw() { mut v => draw(s, mut v) }
     assert app.contains("ogtype")
-    assert app.contains("WPM ")
-    assert app.contains("tab restart") || app.contains("tab")
+    assert app.contains("wpm")
+    assert app.contains("tab") && app.contains("command line")
     let tiny = tui.TestApp<Msg>.new(40u16, 14u16)
     let _ = tiny.draw() { mut v => draw(s, mut v) }
     assert tiny.contains("ogtype")
-    assert tiny.contains("WPM ")
+    assert tiny.contains("wpm")
     assert tiny.contains("tab restart")
 }
 
-test "update changes modes and resets stats" {
+test "post-test results render hero telemetry cards and missed keys on tall terminals" {
+    let s = State.new()
+    s.phase = .Finished
+    s.elapsed_ns = 30_000_000_000u64
+    s.keystrokes = 121u64
+    s.correct_keystrokes = 118u64
+    s.correct_now = 118u64
+    s.errors = 3u64
+    s.key_errors[69u64] = 4u8
+    s.wpm_samples = [110u64, 118u64]
+    s.latency = [40u64, 43u64, 46u64]
+    let app = tui.TestApp<Msg>.new(120u16, 46u16)
+    let _ = app.draw() { mut v => draw(s, mut v) }
+    assert app.contains("NET_WPM") && app.contains("ACCURACY")
+    assert app.contains("WPM_RATE") && app.contains("PRECISION") && app.contains("LATENCY") && app.contains("CADENCE")
+    assert app.contains("MOST MISSED KEYS")
+    assert app.contains("TAB — restart test")
+    assert app.contains("ogtype v0.2.0")
+}
+
+test "post-test results stay compact on short terminals" {
+    let s = State.new()
+    s.phase = .Finished
+    s.elapsed_ns = 30_000_000_000u64
+    s.keystrokes = 121u64
+    s.correct_keystrokes = 118u64
+    s.correct_now = 118u64
+    s.errors = 3u64
+    let app = tui.TestApp<Msg>.new(80u16, 24u16)
+    let _ = app.draw() { mut v => draw(s, mut v) }
+    assert app.contains("NET_WPM")
+    assert app.contains("TAB — restart test")
+    assert !app.contains("MOST MISSED KEYS")
+}
+
+test "update changes modes and overlay state" {
     let s = State.new()
     let before = s.target.clone()
     assert update(mut s, Msg.SetWords) is .Redraw
@@ -45,20 +82,34 @@ test "update changes modes and resets stats" {
     assert update(mut s, Msg.TogglePunctuation) is .Redraw
     assert s.punctuation
     assert update(mut s, Msg.OpenCommand) is .Redraw
-    assert s.command_open
+    assert s.overlay is .Command
     assert update(mut s, Msg.CloseCommand) is .Redraw
-    assert !s.command_open
+    assert s.overlay is .None
     if before.len() == 0u64 {
         assert false
     }
 }
 
-test "command bar renders when open" {
+test "command language and theme overlays render" {
     let s = State.new()
-    s.command_open = true
-    s.command_text = "words"
-    let app = tui.TestApp<Msg>.new(120u16, 36u16)
+    s.overlay = .Command
+    let app = tui.TestApp<Msg>.new(120u16, 40u16)
     let _ = app.draw() { mut v => draw(s, mut v) }
-    assert app.contains(">") && app.contains("words")
-    assert app.contains("enter run")
+    assert app.contains("APPEARANCE") && app.contains("SESSION") && app.contains("ACTIONS")
+    assert app.contains("Theme") && app.contains("Language") && app.contains("Restart Test")
+    assert app.contains("7 commands")
+
+    s.overlay = .Language
+    let lang = tui.TestApp<Msg>.new(120u16, 40u16)
+    let _ = lang.draw() { mut v => draw(s, mut v) }
+    assert lang.contains("SESSION / LANGUAGE")
+    assert lang.contains("code (typescript)") && lang.contains("english") && lang.contains("quotes")
+    assert lang.contains("7 languages")
+
+    s.overlay = .Theme
+    let theme = tui.TestApp<Msg>.new(120u16, 40u16)
+    let _ = theme.draw() { mut v => draw(s, mut v) }
+    assert theme.contains("APPEARANCE / THEME")
+    assert theme.contains("OLED Terminal") && theme.contains("Monokai Pro") && theme.contains("Solarized Dark")
+    assert theme.contains("7 themes")
 }

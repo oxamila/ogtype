@@ -1,28 +1,129 @@
 namespace ogtype
 
 priv const SPARK: [str; 8] = ["▁", "▂", "▃", "▄", "▅", "▆", "▇", "█"]
+priv const VERSION: str = "0.2.0"
+
+priv struct Palette {
+    bg: ui.tokens.PackedColor,
+    lowest: ui.tokens.PackedColor,
+    low: ui.tokens.PackedColor,
+    container: ui.tokens.PackedColor,
+    high: ui.tokens.PackedColor,
+    highest: ui.tokens.PackedColor,
+    primary: ui.tokens.PackedColor,
+    primary_container: ui.tokens.PackedColor,
+    secondary: ui.tokens.PackedColor,
+    tertiary: ui.tokens.PackedColor,
+    on_primary: ui.tokens.PackedColor,
+    on_surface: ui.tokens.PackedColor,
+    on_surface_variant: ui.tokens.PackedColor,
+    outline: ui.tokens.PackedColor,
+    outline_variant: ui.tokens.PackedColor,
+    error_bg: ui.tokens.PackedColor,
+    error: ui.tokens.PackedColor,
+    tertiary_container: ui.tokens.PackedColor,
+    secondary_container: ui.tokens.PackedColor,
+}
 
 priv fn ink(hex: u32) -> ui.tokens.PackedColor {
     ui.tokens.PackedColor.hex(hex)
 }
 
-priv fn bg_base() -> ui.tokens.PackedColor { ink(0x131313) }
-priv fn bg_lowest() -> ui.tokens.PackedColor { ink(0x0e0e0e) }
-priv fn bg_low() -> ui.tokens.PackedColor { ink(0x1b1b1b) }
-priv fn bg_container() -> ui.tokens.PackedColor { ink(0x1f1f1f) }
-priv fn bg_high() -> ui.tokens.PackedColor { ink(0x2a2a2a) }
-priv fn bg_highest() -> ui.tokens.PackedColor { ink(0x353535) }
+priv fn palette_make(
+    bg: u32, lowest: u32, low: u32, container: u32, high: u32, highest: u32,
+    primary: u32, primary_container: u32, secondary: u32, tertiary: u32,
+    on_primary: u32, on_surface: u32, on_surface_variant: u32, outline: u32,
+    outline_variant: u32, error_bg: u32, error: u32, tertiary_container: u32,
+    secondary_container: u32,
+) -> Palette {
+    Palette {
+        bg: ink(bg),
+        lowest: ink(lowest),
+        low: ink(low),
+        container: ink(container),
+        high: ink(high),
+        highest: ink(highest),
+        primary: ink(primary),
+        primary_container: ink(primary_container),
+        secondary: ink(secondary),
+        tertiary: ink(tertiary),
+        on_primary: ink(on_primary),
+        on_surface: ink(on_surface),
+        on_surface_variant: ink(on_surface_variant),
+        outline: ink(outline),
+        outline_variant: ink(outline_variant),
+        error_bg: ink(error_bg),
+        error: ink(error),
+        tertiary_container: ink(tertiary_container),
+        secondary_container: ink(secondary_container),
+    }
+}
 
-priv fn c_primary() -> ui.tokens.PackedColor { ink(0x4edea3) }
-priv fn c_primary_dim() -> ui.tokens.PackedColor { ink(0x10b981) }
-priv fn c_secondary() -> ui.tokens.PackedColor { ink(0x7bd0ff) }
-priv fn c_tertiary() -> ui.tokens.PackedColor { ink(0xffb2b7) }
-priv fn c_on_primary() -> ui.tokens.PackedColor { ink(0x003824) }
-priv fn c_on_surface() -> ui.tokens.PackedColor { ink(0xe2e2e2) }
-priv fn c_on_surface_variant() -> ui.tokens.PackedColor { ink(0xbbcabf) }
-priv fn c_outline() -> ui.tokens.PackedColor { ink(0x86948a) }
-priv fn c_outline_variant() -> ui.tokens.PackedColor { ink(0x3c4a42) }
-priv fn c_error_bg() -> ui.tokens.PackedColor { ink(0x93000a) }
+priv fn theme_palette(t: ThemeChoice) -> Palette {
+    match t {
+        .Oled => palette_make(
+            0x131313, 0x0e0e0e, 0x1b1b1b, 0x1f1f1f, 0x2a2a2a, 0x353535,
+            0x4edea3, 0x10b981, 0x7bd0ff, 0xffb2b7,
+            0x003824, 0xe2e2e2, 0xbbcabf, 0x86948a,
+            0x3c4a42, 0x93000a, 0xffb4ab, 0xff7886,
+            0x00a6e0,
+        ),
+        .Monokai => palette_make(
+            0x2d2a2e, 0x221f22, 0x2d2a2e, 0x363337, 0x403d42, 0x4a464c,
+            0xffd866, 0xffd866, 0x78dce8, 0xff6188,
+            0x221f22, 0xfcfcfa, 0xc1babd, 0x939293,
+            0x5b595c, 0x7a0e26, 0xff6188, 0xff6188,
+            0x78dce8,
+        ),
+        .TokyoNight => palette_make(
+            0x1a1b26, 0x16161e, 0x1f2335, 0x24283b, 0x2f3549, 0x3b4261,
+            0x7aa2f7, 0x7aa2f7, 0x7dcfff, 0xbb9af7,
+            0x16161e, 0xc0caf5, 0x9aa5ce, 0x565f89,
+            0x3b4261, 0x5a1028, 0xf7768e, 0xf7768e,
+            0x7dcfff,
+        ),
+        .Nord => palette_make(
+            0x2e3440, 0x242933, 0x2e3440, 0x3b4252, 0x434c5e, 0x4c566a,
+            0x88c0d0, 0x88c0d0, 0x8fbcbb, 0xbf616a,
+            0x2e3440, 0xeceff4, 0xd8dee9, 0x81a1c1,
+            0x4c566a, 0x5b1f24, 0xbf616a, 0xbf616a,
+            0x88c0d0,
+        ),
+        .Dracula => palette_make(
+            0x282a36, 0x21222c, 0x282a36, 0x343746, 0x44475a, 0x6272a4,
+            0x50fa7b, 0x50fa7b, 0x8be9fd, 0xff79c6,
+            0x282a36, 0xf8f8f2, 0xccc9d6, 0x6272a4,
+            0x44475a, 0x6b0f27, 0xff5555, 0xff79c6,
+            0x8be9fd,
+        ),
+        .Gruvbox => palette_make(
+            0x282828, 0x1d2021, 0x282828, 0x32302f, 0x3c3836, 0x504945,
+            0xfabd2f, 0xb8bb26, 0x83a598, 0xfb4934,
+            0x282828, 0xebdbb2, 0xd5c4a1, 0x928374,
+            0x504945, 0x5a1714, 0xfb4934, 0xfb4934,
+            0x83a598,
+        ),
+        .Solarized => palette_make(
+            0x002b36, 0x001f27, 0x073642, 0x0a3f4d, 0x12495a, 0x1e5f72,
+            0x2aa198, 0x2aa198, 0x268bd2, 0xd33682,
+            0x002b36, 0x93a1a1, 0x93a1a1, 0x586e75,
+            0x0f4b5a, 0x5a1024, 0xdc322f, 0xd33682,
+            0x268bd2,
+        ),
+    }
+}
+
+priv fn theme_label_lower(t: ThemeChoice) -> str {
+    match t {
+        .Oled => "oled telemetry",
+        .Monokai => "monokai pro",
+        .TokyoNight => "tokyo night",
+        .Nord => "nord",
+        .Dracula => "dracula",
+        .Gruvbox => "gruvbox dark",
+        .Solarized => "solarized dark",
+    }
+}
 
 priv fn dec(n: u64) -> str {
     let out = ""
@@ -53,6 +154,23 @@ priv fn accuracy_label(s: State) -> str {
     out
 }
 
+priv fn consistency_label(s: State) -> str {
+    let out = ""
+    std.text.push_u64(mut out, s.consistency())
+    out.push("%")
+    out
+}
+
+priv fn duration_label(s: State) -> str {
+    let t = s.elapsed_tenths()
+    let out = ""
+    std.text.push_u64(mut out, t / 10u64)
+    out.push(".")
+    std.text.push_u64(mut out, t % 10u64)
+    out.push("s")
+    out
+}
+
 priv fn mode_summary(s: State) -> str {
     let out = ""
     out.push(s.mode.label())
@@ -69,6 +187,24 @@ priv fn mode_summary(s: State) -> str {
     }
     if s.punctuation { out.push(" · @") }
     if s.numbers { out.push(" · #") }
+    out
+}
+
+priv fn result_badge(s: State) -> str {
+    let out = ""
+    out.push(s.mode.label())
+    if s.mode is .Time {
+        out.push(" ")
+        std.text.push_u64(mut out, s.duration)
+        out.push("s")
+    } else if s.mode is .Words {
+        out.push(" ")
+        std.text.push_u64(mut out, s.duration)
+    }
+    out.push(" · ")
+    out.push(s.language.label())
+    if s.punctuation { out.push(" · @ punctuation") }
+    if s.numbers { out.push(" · # numbers") }
     out
 }
 
@@ -200,23 +336,27 @@ priv fn char_kind(s: State, i: u64) -> u8 {
     }
 }
 
-priv fn append_typing_span(mut v: tui.View<Msg>, text: str, from: u64, to: u64, kind: u8) {
+priv fn append_typing_span(mut v: tui.View<Msg>, p: Palette, s: State, text: str, from: u64, to: u64, kind: u8) {
     if to <= from {
         return
     }
     let slice = text[from..to]
     if kind == 1u8 {
-        v.span(slice, foreground: c_on_surface())
+        v.span(slice, foreground: p.on_surface)
     } else if kind == 2u8 {
-        v.span(slice, foreground: c_tertiary(), background: c_error_bg(), underline: true)
+        v.span(slice, foreground: p.tertiary, background: p.error_bg, underline: true)
     } else if kind == 3u8 {
-        v.span(slice, foreground: c_on_primary(), background: c_primary(), bold: true)
+        if s.caret_block {
+            v.span(slice, foreground: p.on_primary, background: p.primary, bold: true)
+        } else {
+            v.span(slice, foreground: p.primary, underline: true, bold: true)
+        }
     } else {
-        v.span(slice, foreground: c_outline())
+        v.span(slice, foreground: p.outline)
     }
 }
 
-priv fn draw_typing_line(s: State, mut v: tui.View<Msg>, line: WrapLine) {
+priv fn draw_typing_line(s: State, p: Palette, mut v: tui.View<Msg>, line: WrapLine) {
     v.rich(width: .Fill, height: .fixed(1)) { mut v =>
         if line.end > line.start {
             let run_start = line.start
@@ -224,131 +364,131 @@ priv fn draw_typing_line(s: State, mut v: tui.View<Msg>, line: WrapLine) {
             for i in line.start + 1u64..line.end {
                 let k = char_kind(s, i)
                 if k != run_kind {
-                    append_typing_span(mut v, s.target, run_start, i, run_kind)
+                    append_typing_span(mut v, p, s, s.target, run_start, i, run_kind)
                     run_start = i
                     run_kind = k
                 }
             }
-            append_typing_span(mut v, s.target, run_start, line.end, run_kind)
+            append_typing_span(mut v, p, s, s.target, run_start, line.end, run_kind)
         }
     }
 }
 
-priv fn draw_brand(mut v: tui.View<Msg>, now_ns: u64) {
+priv fn draw_brand(p: Palette, mut v: tui.View<Msg>, now_ns: u64) {
     v.row_keyed("brand", gap: 1, align: .Center) { mut v =>
-        v.text("ogtype", foreground: c_primary(), bold: true)
+        v.text("ogtype", foreground: p.primary, bold: true)
         let blink = ((now_ns / 500_000_000u64) % 2u64) == 0u64
-        v.text(if blink { "█" } else { " " }, foreground: c_primary())
+        v.text(if blink { "█" } else { " " }, foreground: p.primary)
     }
 }
 
-priv fn draw_modifiers(s: State, mut v: tui.View<Msg>) {
-    let punc_fg = if s.punctuation { c_primary() } else { c_outline() }
-    let nums_fg = if s.numbers { c_primary() } else { c_outline() }
+priv fn draw_modifiers(s: State, p: Palette, mut v: tui.View<Msg>) {
+    let punc_fg = if s.punctuation { p.primary } else { p.outline }
+    let nums_fg = if s.numbers { p.primary } else { p.outline }
     v.text("@ punctuation", foreground: punc_fg, bold: s.punctuation)
     v.on_click(Msg.TogglePunctuation)
     v.text("# numbers", foreground: nums_fg, bold: s.numbers)
     v.on_click(Msg.ToggleNumbers)
 }
 
-priv fn draw_modes(s: State, mut v: tui.View<Msg>) {
-    let time_fg = if s.mode is .Time { c_primary() } else { c_outline() }
+priv fn draw_modes(s: State, p: Palette, mut v: tui.View<Msg>) {
+    let time_fg = if s.mode is .Time { p.primary } else { p.outline }
     v.text("time", foreground: time_fg, bold: s.mode is .Time)
     v.on_click(Msg.SetTime)
-    let words_fg = if s.mode is .Words { c_primary() } else { c_outline() }
+    let words_fg = if s.mode is .Words { p.primary } else { p.outline }
     v.text("words", foreground: words_fg, bold: s.mode is .Words)
     v.on_click(Msg.SetWords)
-    let quote_fg = if s.mode is .Quote { c_primary() } else { c_outline() }
+    let quote_fg = if s.mode is .Quote { p.primary } else { p.outline }
     v.text("quote", foreground: quote_fg, bold: s.mode is .Quote)
     v.on_click(Msg.SetQuote)
-    let zen_fg = if s.mode is .Zen { c_primary() } else { c_outline() }
+    let zen_fg = if s.mode is .Zen { p.primary } else { p.outline }
     v.text("zen", foreground: zen_fg, bold: s.mode is .Zen)
     v.on_click(Msg.SetZen)
 }
 
-priv fn draw_durations(s: State, mut v: tui.View<Msg>) {
+priv fn draw_durations(s: State, p: Palette, mut v: tui.View<Msg>) {
     let timed = s.mode.is_timed()
-    let fg15 = if timed && s.duration == 15u64 { c_primary() } else { c_outline() }
+    let fg15 = if timed && s.duration == 15u64 { p.primary } else { p.outline }
     v.text("15", foreground: fg15, bold: timed && s.duration == 15u64)
     v.on_click(Msg.Duration15)
-    let fg30 = if timed && s.duration == 30u64 { c_primary() } else { c_outline() }
+    let fg30 = if timed && s.duration == 30u64 { p.primary } else { p.outline }
     v.text("30", foreground: fg30, bold: timed && s.duration == 30u64)
     v.on_click(Msg.Duration30)
-    let fg60 = if timed && s.duration == 60u64 { c_primary() } else { c_outline() }
+    let fg60 = if timed && s.duration == 60u64 { p.primary } else { p.outline }
     v.text("60", foreground: fg60, bold: timed && s.duration == 60u64)
     v.on_click(Msg.Duration60)
-    let fg120 = if timed && s.duration == 120u64 { c_primary() } else { c_outline() }
+    let fg120 = if timed && s.duration == 120u64 { p.primary } else { p.outline }
     v.text("120", foreground: fg120, bold: timed && s.duration == 120u64)
     v.on_click(Msg.Duration120)
 }
 
-priv fn draw_utilities(mut v: tui.View<Msg>) {
-    v.text("⚙", foreground: c_outline())
+priv fn draw_utilities(p: Palette, mut v: tui.View<Msg>) {
+    v.text("⚙", foreground: p.outline)
     v.on_click(Msg.OpenCommand)
-    v.text("▤", foreground: c_outline())
-    v.text("◉", foreground: c_outline())
+    v.text("▤", foreground: p.outline)
+    v.text("◉", foreground: p.outline)
 }
 
-priv fn draw_utils_row(mut v: tui.View<Msg>) {
+priv fn draw_utils_row(p: Palette, mut v: tui.View<Msg>) {
     v.row_keyed("utils", gap: 2, align: .Center) { mut v =>
-        draw_utilities(mut v)
+        draw_utilities(p, mut v)
     }
 }
 
-priv fn draw_pill(s: State, mut v: tui.View<Msg>) {
-    let sep = c_outline_variant()
-    v.box_keyed("pill", background: bg_low(), padding: .xy(1, 0), height: .fixed(1), align: .Center) { mut v =>
+priv fn draw_pill(s: State, p: Palette, mut v: tui.View<Msg>) {
+    let sep = p.outline_variant
+    v.box_keyed("pill", background: p.low, padding: .xy(1, 0), height: .fixed(1), align: .Center) { mut v =>
         v.row_keyed("controls", gap: 1, align: .Center) { mut v =>
-            draw_modifiers(s, mut v)
+            draw_modifiers(s, p, mut v)
             v.text("│", foreground: sep)
-            draw_modes(s, mut v)
+            draw_modes(s, p, mut v)
             v.text("│", foreground: sep)
-            draw_durations(s, mut v)
+            draw_durations(s, p, mut v)
         }
     }
 }
 
-priv fn draw_header(s: State, mut v: tui.View<Msg>, cols: u64, now_ns: u64) {
-    let sep = c_outline_variant()
+priv fn draw_header(s: State, p: Palette, mut v: tui.View<Msg>, cols: u64, now_ns: u64) {
+    let sep = p.outline_variant
     if cols >= 84u64 {
         v.row_keyed("header", width: .Fill, justify: .SpaceBetween, align: .Center, padding: .xy(1, 0)) { mut v =>
-            draw_brand(mut v, now_ns)
-            draw_pill(s, mut v)
-            draw_utils_row(mut v)
+            draw_brand(p, mut v, now_ns)
+            draw_pill(s, p, mut v)
+            draw_utils_row(p, mut v)
         }
     } else if cols >= 62u64 {
         v.col_keyed("header", width: .Fill, align: .Center, gap: 0) { mut v =>
             v.row_keyed("h1", width: .Fill, justify: .SpaceBetween, align: .Center, padding: .xy(1, 0)) { mut v =>
-                draw_brand(mut v, now_ns)
-                draw_utils_row(mut v)
+                draw_brand(p, mut v, now_ns)
+                draw_utils_row(p, mut v)
             }
             v.row_keyed("pill-row", width: .Fill, justify: .Center, align: .Center) { mut v =>
-                draw_pill(s, mut v)
+                draw_pill(s, p, mut v)
             }
         }
     } else {
         v.col_keyed("header", width: .Fill, align: .Center, gap: 0) { mut v =>
             v.row_keyed("h1", width: .Fill, justify: .SpaceBetween, align: .Center, padding: .xy(1, 0)) { mut v =>
-                draw_brand(mut v, now_ns)
+                draw_brand(p, mut v, now_ns)
                 if cols >= 26u64 {
-                    draw_utils_row(mut v)
+                    draw_utils_row(p, mut v)
                 }
             }
             v.row_keyed("controls", gap: 1, align: .Center) { mut v =>
-                draw_modes(s, mut v)
+                draw_modes(s, p, mut v)
             }
             v.row_keyed("controls2", gap: 1, align: .Center) { mut v =>
                 if cols >= 44u64 {
-                    draw_modifiers(s, mut v)
+                    draw_modifiers(s, p, mut v)
                     v.text("│", foreground: sep)
                 }
-                draw_durations(s, mut v)
+                draw_durations(s, p, mut v)
             }
         }
     }
 }
 
-priv fn draw_arena(s: State, mut v: tui.View<Msg>, cols: u64) {
+priv fn draw_arena(s: State, p: Palette, mut v: tui.View<Msg>, cols: u64) {
     let content_w = if cols > 84u64 {
         70u64
     } else if cols > 16u64 {
@@ -363,11 +503,11 @@ priv fn draw_arena(s: State, mut v: tui.View<Msg>, cols: u64) {
         v.col_keyed("arena", width: .Fill, max_width: max_w, gap: 0) { mut v =>
             v.row_keyed("readout", width: .Fill, justify: .SpaceBetween, align: .Center) { mut v =>
                 v.row_keyed("readout-left", gap: 1, align: .Center) { mut v =>
-                    v.text(timer_label(s), foreground: c_primary(), bold: true)
-                    v.text("/", foreground: c_outline_variant())
-                    v.text(metrics_wpm_label(s), foreground: c_secondary(), bold: true)
+                    v.text(timer_label(s), foreground: p.primary, bold: true)
+                    v.text("/", foreground: p.outline_variant)
+                    v.text(metrics_wpm_label(s), foreground: p.secondary, bold: true)
                 }
-                v.text(mode_summary(s), foreground: c_outline())
+                v.text(mode_summary(s), foreground: p.outline)
             }
             let lines = wrap_target(s.target, content_w)
             let line_ix = current_line_ix(lines, s.typed.len())
@@ -375,11 +515,11 @@ priv fn draw_arena(s: State, mut v: tui.View<Msg>, cols: u64) {
             for k in 0..3u64 {
                 let li = first + k
                 if li < lines.len() {
-                    draw_typing_line(s, mut v, lines[li])
+                    draw_typing_line(s, p, mut v, lines[li])
                 }
             }
             v.row_keyed("reset-wrap", width: .Fill, justify: .Center) { mut v =>
-                v.text("↻  TAB", foreground: c_outline(), dim: true)
+                v.text("↻  TAB", foreground: p.outline, dim: true)
                 v.on_click(Msg.Restart)
             }
         }
@@ -415,19 +555,19 @@ priv fn last_error_code(s: State) -> u8 {
     }
 }
 
-priv fn key_colors(s: State, key: u8, next: u8) -> (ui.tokens.PackedColor, ui.tokens.PackedColor, ui.tokens.PackedColor, bool) {
+priv fn key_colors(s: State, p: Palette, key: u8, next: u8) -> (ui.tokens.PackedColor, ui.tokens.PackedColor, ui.tokens.PackedColor, bool) {
     if next != 0u8 && key == next {
-        return (ink(0x143d2d), c_primary(), c_primary(), true)
+        return (p.bg.tint(p.primary, 55u8), p.primary, p.primary, true)
     }
     let err = last_error_code(s)
     if err != 0u8 && key == err {
-        return (ink(0x4a0a10), ink(0xff7886), c_tertiary(), false)
+        return (p.bg.tint(p.error_bg, 110u8), p.error, p.tertiary, false)
     }
     let last = last_key_code(s)
     if last != 0u8 && key == last {
-        return (bg_high(), ink(0x2a7f63), c_on_surface(), false)
+        return (p.high, p.bg.tint(p.primary, 110u8), p.on_surface, false)
     }
-    (bg_low(), bg_high(), c_outline(), false)
+    (p.low, p.high, p.outline, false)
 }
 
 priv fn key_label(k: u8) -> str {
@@ -436,7 +576,7 @@ priv fn key_label(k: u8) -> str {
     label
 }
 
-priv fn draw_keyboard_compact(s: State, mut v: tui.View<Msg>) {
+priv fn draw_keyboard_live(s: State, p: Palette, mut v: tui.View<Msg>) {
     let next = next_key_code(s)
     v.col_keyed("keyboard", width: .Fill, align: .Center, gap: 0) { mut v =>
         for r in 0..3u64 {
@@ -445,36 +585,37 @@ priv fn draw_keyboard_compact(s: State, mut v: tui.View<Msg>) {
                 v.row_keyed("krow", gap: 1, align: .Center) { mut v =>
                     for j in 0..row_chars.len() {
                         let k = row_chars.byte(j)
-                        let (bg, _border, fg, bold) = key_colors(s, k, next)
-                        v.text(key_label(k), width: .fixed(5), align: .Center, foreground: fg, background: bg, bold: bold)
+                        let (bg, _border, fg, bold) = key_colors(s, p, k, next)
+                        v.text(key_label(k), width: .fixed(3), align: .Center, foreground: fg, background: bg, bold: bold)
                     }
                 }
             }
         }
-        let (space_bg, _space_border, space_fg, space_bold) = key_colors(s, 32u8, next)
-        v.text("space", width: .fixed(59), align: .Center, foreground: space_fg, background: space_bg, bold: space_bold)
+        let (space_bg, _space_border, space_fg, space_bold) = key_colors(s, p, 32u8, next)
+        v.box_keyed("space-row", padding: .xy(0, 0), height: .fixed(1)) { mut v =>
+            v.text("space", width: .fixed(15), align: .Center, foreground: space_fg, background: space_bg, bold: space_bold)
+        }
     }
 }
 
-priv fn draw_keyboard_boxed(s: State, mut v: tui.View<Msg>) {
-    let next = next_key_code(s)
-    v.col_keyed("keyboard", width: .Fill, align: .Center, gap: 1) { mut v =>
-        for r in 0..3u64 {
-            let row_chars = KEY_ROWS[r]
-            v.indexed(r) { mut v =>
-                v.row_keyed("krow", gap: 1, align: .Center) { mut v =>
-                    for j in 0..row_chars.len() {
-                        let k = row_chars.byte(j)
-                        let (bg, border, fg, bold) = key_colors(s, k, next)
-                        v.box_keyed("keycap", width: .fixed(5), height: .fixed(3), border: .Rounded, border_color: border, background: bg, align: .Center, justify: .Center) { mut v =>
-                            v.text(key_label(k), foreground: fg, bold: bold)
-                        }
-                    }
-                }
-            }
+priv fn draw_footer_live(s: State, p: Palette, mut v: tui.View<Msg>, cols: u64) {
+    if s.notice.len() > 0u64 {
+        v.col_keyed("footer", width: .Fill, padding: .xy(1, 0)) { mut v =>
+            v.text(s.notice, foreground: p.secondary, width: .Fill, align: .Center)
         }
-        let (space_bg, _space_border, space_fg, space_bold) = key_colors(s, 32u8, next)
-        v.text("space", width: .fixed(59), align: .Center, foreground: space_fg, background: space_bg, bold: space_bold)
+        return
+    }
+    v.col_keyed("footer", width: .Fill, padding: .xy(1, 0), align: .Center) { mut v =>
+        if cols >= 50u64 {
+            v.rich(width: .Fill, height: .fixed(1), align: .Center) { mut v =>
+                v.span(" tab ", foreground: p.on_surface, background: p.container)
+                v.span(" - restart    ", foreground: p.outline)
+                v.span(" esc ", foreground: p.on_surface, background: p.container)
+                v.span(" - command line", foreground: p.outline)
+            }
+        } else {
+            v.text("tab restart · esc cmd", foreground: p.outline, width: .Fill, align: .Center)
+        }
     }
 }
 
@@ -483,8 +624,21 @@ priv fn card_box() -> tui.Box {
         width: .FillWeight(1),
         height: .fixed(9),
         border: .Rounded,
-        border_color: c_outline_variant(),
-        background: bg_lowest(),
+        border_color: ui.tokens.PackedColor.default(),
+        background: ui.tokens.PackedColor.default(),
+        padding: .xy(1, 0),
+        clip: true,
+        gap: 0,
+    }
+}
+
+priv fn card_box_themed(p: Palette) -> tui.Box {
+    tui.Box {
+        width: .FillWeight(1),
+        height: .fixed(9),
+        border: .Rounded,
+        border_color: p.outline_variant,
+        background: p.lowest,
         padding: .xy(1, 0),
         clip: true,
         gap: 0,
@@ -498,14 +652,15 @@ priv fn draw_card_header(mut v: tui.View<Msg>, label: str, badge: str, color: ui
     }
 }
 
-priv fn draw_wpm_card(s: State, mut v: tui.View<Msg>, inner_w: u64) {
-    v.col_keyed("wpm-card", card_box()) { mut v =>
-        draw_card_header(mut v, "◈ WPM_RATE", "LIVE", c_secondary())
+priv fn draw_wpm_card(s: State, p: Palette, mut v: tui.View<Msg>, inner_w: u64) {
+    let badge = if inner_w >= 22u64 { "LIVE/FINAL" } else { "FINAL" }
+    v.col_keyed("wpm-card", card_box_themed(p)) { mut v =>
+        draw_card_header(mut v, "◈ WPM_RATE", badge, p.secondary)
         v.spacer(.Fill, .fixed(1))
         v.spacer(.Fill, .fixed(1))
         v.row_keyed("wpm-val", gap: 1, align: .Center) { mut v =>
-            v.text(dec(s.wpm()), foreground: c_on_surface(), bold: true)
-            v.text("wpm", foreground: c_outline())
+            v.text(dec(s.wpm()), foreground: p.on_surface, bold: true)
+            v.text("wpm", foreground: p.outline)
         }
         v.spacer(.Fill, .fixed(1))
         let peak = if s.wpm_samples.len() == 0u64 { 120u64 } else {
@@ -516,77 +671,74 @@ priv fn draw_wpm_card(s: State, mut v: tui.View<Msg>, inner_w: u64) {
             hi
         }
         let w = if inner_w < 6u64 { 6u64 } else if inner_w > 32u64 { 32u64 } else { inner_w }
-        v.text(sparkline(s.wpm_samples, w, peak), foreground: c_secondary(), width: .Fill)
+        v.text(sparkline(s.wpm_samples, w, peak), foreground: p.secondary, width: .Fill)
         v.spacer(.Fill, .fixed(1))
     }
 }
 
-priv fn draw_precision_card(s: State, mut v: tui.View<Msg>, inner_w: u64) {
+priv fn draw_precision_card(s: State, p: Palette, mut v: tui.View<Msg>, inner_w: u64) {
     let bar_w = if inner_w >= 18u64 { 16u64 } else if inner_w >= 12u64 { 12u64 } else if inner_w >= 8u64 { 8u64 } else { 4u64 }
     let badge_text = if inner_w >= 17u64 { "OPTIMAL" } else { "OK" }
-    v.col_keyed("precision-card", card_box()) { mut v =>
-        draw_card_header(mut v, "◎ PRECISION", badge_text, c_primary())
+    v.col_keyed("precision-card", card_box_themed(p)) { mut v =>
+        draw_card_header(mut v, "◎ PRECISION", badge_text, p.primary)
         v.rich(width: .Fill, height: .fixed(1)) { mut v =>
-            v.span("ACC ", foreground: c_outline())
-            v.span(accuracy_label(s), foreground: c_primary(), bold: true)
+            v.span("ACC ", foreground: p.outline)
+            v.span(accuracy_label(s), foreground: p.primary, bold: true)
         }
         let (full, empty) = meter(s.accuracy_tenths(), 1000u64, bar_w)
         v.rich(width: .Fill, height: .fixed(1)) { mut v =>
-            v.span(full, foreground: c_primary())
-            v.span(empty, foreground: bg_highest())
+            v.span(full, foreground: p.primary)
+            v.span(empty, foreground: p.highest)
         }
         v.rich(width: .Fill, height: .fixed(1)) { mut v =>
-            v.span("CON ", foreground: c_outline())
-            let c = ""
-            std.text.push_u64(mut c, s.consistency())
-            c.push("%")
-            v.span(c, foreground: c_secondary(), bold: true)
+            v.span("CON ", foreground: p.outline)
+            v.span(consistency_label(s), foreground: p.secondary, bold: true)
         }
         let (cfull, cempty) = meter(s.consistency(), 100u64, bar_w)
         v.rich(width: .Fill, height: .fixed(1)) { mut v =>
-            v.span(cfull, foreground: c_secondary())
-            v.span(cempty, foreground: bg_highest())
+            v.span(cfull, foreground: p.secondary)
+            v.span(cempty, foreground: p.highest)
         }
         v.spacer(.Fill, .fixed(1))
         let foot = "ERR: "
         std.text.push_u64(mut foot, s.errors)
         foot.push("  RAW: ")
         std.text.push_u64(mut foot, s.keystrokes)
-        v.text(foot, foreground: c_outline(), width: .Fill)
+        v.text(foot, foreground: p.outline, width: .Fill)
     }
 }
 
-priv fn draw_latency_card(s: State, mut v: tui.View<Msg>, inner_w: u64) {
-    v.col_keyed("latency-card", card_box()) { mut v =>
-        draw_card_header(mut v, "◆ LATENCY", "p95", c_tertiary())
+priv fn draw_latency_card(s: State, p: Palette, mut v: tui.View<Msg>, inner_w: u64) {
+    v.col_keyed("latency-card", card_box_themed(p)) { mut v =>
+        draw_card_header(mut v, "◆ LATENCY", "p95", p.secondary)
         v.spacer(.Fill, .fixed(1))
         v.spacer(.Fill, .fixed(1))
         v.row_keyed("lat-val", gap: 1, align: .Center) { mut v =>
-            v.text(dec(s.latency_avg_ms()), foreground: c_on_surface(), bold: true)
-            v.text("ms avg", foreground: c_outline())
+            v.text(dec(s.latency_avg_ms()), foreground: p.on_surface, bold: true)
+            v.text("ms avg", foreground: p.outline)
         }
         v.spacer(.Fill, .fixed(1))
         v.spacer(.Fill, .fixed(1))
         let w = if inner_w < 6u64 { 6u64 } else if inner_w > 32u64 { 32u64 } else { inner_w }
-        v.text(latency_bars(s.latency, w), foreground: c_tertiary(), width: .Fill)
+        v.text(latency_bars(s.latency, w), foreground: p.tertiary, width: .Fill)
     }
 }
 
-priv fn heat_color(level: u8) -> ui.tokens.PackedColor {
+priv fn heat_color(level: u8, p: Palette) -> ui.tokens.PackedColor {
     if level == 0u8 {
-        bg_container()
+        p.container
     } else if level == 1u8 {
-        ink(0x0f3b2a)
+        p.bg.tint(p.primary_container, 70u8)
     } else if level == 2u8 {
-        ink(0x147a58)
+        p.bg.tint(p.primary_container, 130u8)
     } else if level == 3u8 {
-        ink(0x2eb886)
+        p.bg.tint(p.primary_container, 190u8)
     } else {
-        c_primary()
+        p.primary
     }
 }
 
-priv fn draw_cadence_card(s: State, mut v: tui.View<Msg>, inner_w: u64) {
+priv fn draw_cadence_card(s: State, p: Palette, mut v: tui.View<Msg>, inner_w: u64) {
     let heat_cols = if inner_w < 5u64 {
         2u64
     } else if inner_w > 26u64 {
@@ -597,12 +749,12 @@ priv fn draw_cadence_card(s: State, mut v: tui.View<Msg>, inner_w: u64) {
     let cols_u = heat_cols
     let total_cells = 4u64 * cols_u
     let badge = if inner_w >= 16u64 { "STREAK" } else { "HOT" }
-    v.col_keyed("cadence-card", card_box()) { mut v =>
-        draw_card_header(mut v, "▦ CADENCE", badge, c_primary())
+    v.col_keyed("cadence-card", card_box_themed(p)) { mut v =>
+        draw_card_header(mut v, "▦ CADENCE", badge, p.primary)
         v.spacer(.Fill, .fixed(1))
         v.row_keyed("cad-val", gap: 1, align: .Center) { mut v =>
-            v.text(dec(s.keystrokes), foreground: c_on_surface(), bold: true)
-            v.text("keys", foreground: c_outline())
+            v.text(dec(s.keystrokes), foreground: p.on_surface, bold: true)
+            v.text("keys", foreground: p.outline)
         }
         for row in 0..4u64 {
             v.rich(width: .Fill, height: .fixed(1)) { mut v =>
@@ -613,33 +765,43 @@ priv fn draw_cadence_card(s: State, mut v: tui.View<Msg>, inner_w: u64) {
                     let raw_idx = row * cols_u + col
                     let idx = if s.cadence.len() == 0u64 { 0u64 } else { (raw_idx * s.cadence.len()) / total_cells }
                     let level = if idx < s.cadence.len() { s.cadence[idx] } else { 0u8 }
-                    v.span("■", foreground: heat_color(level))
+                    v.span("■", foreground: heat_color(level, p))
                 }
             }
         }
     }
 }
 
-priv fn draw_compact_metrics(s: State, mut v: tui.View<Msg>, cols: u64) {
+priv fn draw_telemetry_row(s: State, p: Palette, mut v: tui.View<Msg>, cols: u64) {
+    let raw = (cols - 5u64) / 4u64
+    let inner = if raw > 4u64 { raw - 4u64 } else { 6u64 }
+    v.row_keyed("telemetry", width: .Fill, gap: 1) { mut v =>
+        draw_wpm_card(s, p, mut v, inner)
+        draw_precision_card(s, p, mut v, inner)
+        draw_latency_card(s, p, mut v, inner)
+        draw_cadence_card(s, p, mut v, inner)
+    }
+}
+
+priv fn draw_compact_metrics(s: State, p: Palette, mut v: tui.View<Msg>, cols: u64) {
     if cols >= 46u64 {
         v.col_keyed("compact-metrics", width: .Fill, align: .Center, gap: 0) { mut v =>
             v.rich(width: .Fill, height: .fixed(1), align: .Center) { mut v =>
-                v.span("WPM ", foreground: c_outline())
-                v.span(dec(s.wpm()), foreground: c_secondary(), bold: true)
-                v.span("  ACC ", foreground: c_outline())
-                v.span(accuracy_label(s), foreground: c_primary(), bold: true)
-                v.span("  LAT ", foreground: c_outline())
-                v.span(dec(s.latency_avg_ms()), foreground: c_tertiary(), bold: true)
-                v.span("ms", foreground: c_outline())
+                v.span("WPM ", foreground: p.outline)
+                v.span(dec(s.wpm()), foreground: p.secondary, bold: true)
+                v.span("  ACC ", foreground: p.outline)
+                v.span(accuracy_label(s), foreground: p.primary, bold: true)
+                v.span("  LAT ", foreground: p.outline)
+                v.span(dec(s.latency_avg_ms()), foreground: p.tertiary, bold: true)
+                v.span("ms", foreground: p.outline)
             }
             v.rich(width: .Fill, height: .fixed(1), align: .Center) { mut v =>
-                v.span("KEYS ", foreground: c_outline())
-                v.span(dec(s.keystrokes), foreground: c_on_surface(), bold: true)
-                v.span("  ERR ", foreground: c_outline())
-                v.span(dec(s.errors), foreground: c_tertiary(), bold: true)
-                v.span("  CON ", foreground: c_outline())
-                v.span(dec(s.consistency()), foreground: c_secondary(), bold: true)
-                v.span("%", foreground: c_outline())
+                v.span("KEYS ", foreground: p.outline)
+                v.span(dec(s.keystrokes), foreground: p.on_surface, bold: true)
+                v.span("  ERR ", foreground: p.outline)
+                v.span(dec(s.errors), foreground: p.tertiary, bold: true)
+                v.span("  CON ", foreground: p.outline)
+                v.span(consistency_label(s), foreground: p.secondary, bold: true)
             }
         }
     } else {
@@ -648,79 +810,436 @@ priv fn draw_compact_metrics(s: State, mut v: tui.View<Msg>, cols: u64) {
             std.text.push_u64(mut line1, s.wpm())
             line1.push(" · ACC ")
             line1.push(accuracy_label(s))
-            v.text(line1, foreground: c_on_surface(), width: .Fill, align: .Center)
+            v.text(line1, foreground: p.on_surface, width: .Fill, align: .Center)
             let line2 = "KEYS "
             std.text.push_u64(mut line2, s.keystrokes)
             line2.push(" · ERR ")
             std.text.push_u64(mut line2, s.errors)
-            v.text(line2, foreground: c_outline(), width: .Fill, align: .Center)
+            v.text(line2, foreground: p.outline, width: .Fill, align: .Center)
         }
     }
 }
 
-priv fn draw_telemetry(s: State, mut v: tui.View<Msg>, cols: u64, rows: u64) {
-    if rows < 18u64 {
-        draw_compact_metrics(s, mut v, cols)
-        return
-    }
-    if cols >= 76u64 {
-        let raw = (cols - 5u64) / 4u64
-        let inner = if raw > 4u64 { raw - 4u64 } else { 6u64 }
-        v.row_keyed("telemetry", width: .Fill, gap: 1) { mut v =>
-            draw_wpm_card(s, mut v, inner)
-            draw_precision_card(s, mut v, inner)
-            draw_latency_card(s, mut v, inner)
-            draw_cadence_card(s, mut v, inner)
+priv fn draw_missed_header(s: State, p: Palette, mut v: tui.View<Msg>) {
+    v.row_keyed("missed-head", width: .Fill, justify: .SpaceBetween, align: .Center) { mut v =>
+        v.row_keyed("missed-title", gap: 1, align: .Center) { mut v =>
+            v.text("⌨", foreground: p.error)
+            v.text("MOST MISSED KEYS", foreground: p.on_surface_variant, bold: true)
+            v.text(" ERROR_HEATMAP ", foreground: p.error, background: p.container)
         }
-    } else if cols >= 48u64 && rows >= 30u64 {
-        let raw = (cols - 3u64) / 2u64
-        let inner = if raw > 4u64 { raw - 4u64 } else { 6u64 }
-        v.col_keyed("telemetry-grid", width: .Fill, gap: 1) { mut v =>
-            v.row_keyed("telemetry-row1", width: .Fill, gap: 1) { mut v =>
-                draw_wpm_card(s, mut v, inner)
-                draw_precision_card(s, mut v, inner)
-            }
-            v.row_keyed("telemetry-row2", width: .Fill, gap: 1) { mut v =>
-                draw_latency_card(s, mut v, inner)
-                draw_cadence_card(s, mut v, inner)
-            }
+        v.row_keyed("missed-legend", gap: 1, align: .Center) { mut v =>
+            v.text("■", foreground: p.container)
+            v.text("0x", foreground: p.outline)
+            v.text("■", foreground: p.bg.tint(p.error_bg, 90u8))
+            v.text("1-2x", foreground: p.outline)
+            v.text("■", foreground: p.error)
+            v.text("3x+", foreground: p.outline)
         }
-    } else {
-        draw_compact_metrics(s, mut v, cols)
     }
 }
 
-priv fn draw_footer(s: State, mut v: tui.View<Msg>, cols: u64) {
-    if s.command_open {
-        v.row_keyed("command-bar", width: .Fill, justify: .SpaceBetween, align: .Center, background: bg_low(), padding: .xy(1, 0)) { mut v =>
-            v.row_keyed("command-input", gap: 1, align: .Center) { mut v =>
-                v.text(">", foreground: c_primary(), bold: true)
-                v.text(s.command_text, foreground: c_on_surface())
-                v.text("█", foreground: c_primary())
-            }
-            if cols >= 58u64 {
-                v.text("enter run · esc close", foreground: c_outline(), dim: true)
+priv fn draw_missed_keys(s: State, p: Palette, mut v: tui.View<Msg>) {
+    v.col_keyed("missed-card", width: .Fill, height: .fixed(12), border: .Rounded, border_color: p.outline_variant, background: p.lowest, padding: .xy(1, 0), clip: true, gap: 0) { mut v =>
+        draw_missed_header(s, p, mut v)
+        for r in 0..3u64 {
+            let row_chars = KEY_ROWS[r]
+            v.indexed(r) { mut v =>
+                v.row_keyed("missed-row", gap: 1, align: .Center) { mut v =>
+                    for j in 0..row_chars.len() {
+                        let k = row_chars.byte(j)
+                        let count = if (k & 127u8).to_u64() < s.key_errors.len() { s.key_errors[(k & 127u8).to_u64()] } else { 0u8 }
+                        let bg = if count == 0u8 {
+                            p.container
+                        } else if count <= 2u8 {
+                            p.bg.tint(p.error_bg, 100u8)
+                        } else {
+                            p.bg.tint(p.error_bg, 180u8)
+                        }
+                        let border = if count == 0u8 {
+                            p.outline_variant
+                        } else if count <= 2u8 {
+                            p.bg.tint(p.error, 130u8)
+                        } else {
+                            p.error
+                        }
+                        let fg = if count == 0u8 { p.on_surface_variant } else { p.error }
+                        let label = key_label(k)
+                        if count > 0u8 {
+                            std.text.push_u64(mut label, count.to_u64())
+                        }
+                        v.box_keyed("missed-key", width: .fixed(7), height: .fixed(3), border: .Rounded, border_color: border, background: bg, align: .Center, justify: .Center) { mut v =>
+                            v.text(label, foreground: fg, bold: count >= 3u8)
+                        }
+                    }
+                }
             }
         }
-        return
     }
-    if s.notice.len() > 0u64 {
-        v.col_keyed("footer", width: .Fill, padding: .xy(1, 0)) { mut v =>
-            v.text(s.notice, foreground: c_secondary(), width: .Fill, align: .Center)
-        }
-        return
-    }
-    v.col_keyed("footer", width: .Fill, padding: .xy(1, 0), align: .Center) { mut v =>
-        if cols >= 50u64 {
-            v.rich(width: .Fill, height: .fixed(1), align: .Center) { mut v =>
-                v.span(" tab ", foreground: c_on_surface(), background: bg_container())
-                v.span(" - restart    ", foreground: c_outline())
-                v.span(" esc ", foreground: c_on_surface(), background: bg_container())
-                v.span(" - command line", foreground: c_outline())
+}
+
+priv fn draw_hero_results(s: State, p: Palette, mut v: tui.View<Msg>, cols: u64) {
+    v.col_keyed("hero-card", width: .Fill, height: .fixed(6), border: .Rounded, border_color: p.outline_variant, background: p.lowest, padding: .xy(1, 0), clip: true, justify: .Center) { mut v =>
+        if cols >= 70u64 {
+            v.row_keyed("hero-row", width: .Fill, justify: .SpaceBetween, align: .Center) { mut v =>
+                v.col_keyed("hero-main", gap: 0) { mut v =>
+                    v.row_keyed("hero-labels", gap: 4) { mut v =>
+                        v.text("NET_WPM", foreground: p.on_surface_variant)
+                        v.text("ACCURACY", foreground: p.on_surface_variant)
+                    }
+                    v.row_keyed("hero-vals", gap: 2, align: .Center) { mut v =>
+                        v.text(dec(s.wpm()), foreground: p.primary, bold: true)
+                        v.text("wpm", foreground: p.on_surface_variant)
+                        v.text(accuracy_label(s), foreground: p.on_surface, bold: true)
+                        v.text("acc", foreground: p.on_surface_variant)
+                    }
+                }
+                v.row_keyed("hero-stats", gap: 2, align: .Center) { mut v =>
+                    v.col_keyed("stat-raw", gap: 0) { mut v =>
+                        v.text("RAW_SPEED", foreground: p.on_surface_variant)
+                        let raw = dec(s.raw_wpm())
+                        raw.push(" wpm")
+                        v.text(raw, foreground: p.on_surface)
+                    }
+                    v.col_keyed("stat-chars", gap: 0) { mut v =>
+                        v.text("CHARACTERS", foreground: p.on_surface_variant)
+                        v.rich() { mut v =>
+                            v.span(dec(s.correct_keystrokes), foreground: p.on_surface)
+                            v.span("/", foreground: p.on_surface_variant)
+                            v.span(dec(s.errors), foreground: p.error)
+                            v.span("/", foreground: p.on_surface_variant)
+                            v.span(dec(s.keystrokes), foreground: p.on_surface)
+                        }
+                    }
+                    v.col_keyed("stat-cons", gap: 0) { mut v =>
+                        v.text("CONSISTENCY", foreground: p.on_surface_variant)
+                        v.text(consistency_label(s), foreground: p.secondary)
+                    }
+                    v.col_keyed("stat-dur", gap: 0) { mut v =>
+                        v.text("DURATION", foreground: p.on_surface_variant)
+                        v.text(duration_label(s), foreground: p.on_surface)
+                    }
+                }
             }
         } else {
-            v.text("tab restart · esc cmd", foreground: c_outline(), width: .Fill, align: .Center)
+            v.spacer(.Fill, .fixed(1))
+            v.rich(width: .Fill, align: .Center) { mut v =>
+                v.span("NET_WPM ", foreground: p.on_surface_variant)
+                v.span(dec(s.wpm()), foreground: p.primary, bold: true)
+                v.span(" wpm  ", foreground: p.on_surface_variant)
+                v.span("ACC ", foreground: p.on_surface_variant)
+                v.span(accuracy_label(s), foreground: p.on_surface, bold: true)
+            }
+            v.rich(width: .Fill, align: .Center) { mut v =>
+                v.span("RAW ", foreground: p.on_surface_variant)
+                v.span(dec(s.raw_wpm()), foreground: p.on_surface)
+                v.span("  CONS ", foreground: p.on_surface_variant)
+                v.span(consistency_label(s), foreground: p.secondary)
+                v.span("  DUR ", foreground: p.on_surface_variant)
+                v.span(duration_label(s), foreground: p.on_surface)
+            }
+            v.spacer(.Fill, .fixed(1))
         }
+    }
+}
+
+priv fn draw_results_header(s: State, p: Palette, mut v: tui.View<Msg>, cols: u64, now_ns: u64) {
+    v.col_keyed("results-header", width: .Fill, gap: 0) { mut v =>
+        v.row_keyed("rh-row", width: .Fill, justify: .SpaceBetween, align: .Center, padding: .xy(1, 0)) { mut v =>
+            draw_brand(p, mut v, now_ns)
+            if cols >= 64u64 {
+                v.row_keyed("rh-badge", background: p.low, padding: .xy(1, 0), height: .fixed(1), gap: 1, align: .Center) { mut v =>
+                    v.text("●", foreground: p.primary)
+                    v.text(result_badge(s), foreground: p.on_surface_variant)
+                }
+            }
+            v.row_keyed("rh-actions", gap: 2, align: .Center) { mut v =>
+                draw_utilities(p, mut v)
+                v.row_keyed("reset-btn", background: p.low, padding: .xy(1, 0), height: .fixed(1)) { mut v =>
+                    v.text("Reset", foreground: p.primary, bold: true)
+                    v.on_click(Msg.Restart)
+                }
+            }
+        }
+        v.divider(foreground: p.outline_variant)
+    }
+}
+
+priv fn draw_results_footer(s: State, p: Palette, mut v: tui.View<Msg>, cols: u64, theme: ThemeChoice) {
+    v.col_keyed("results-footer", width: .Fill, gap: 0) { mut v =>
+        v.divider(foreground: p.outline_variant)
+        if cols >= 50u64 {
+            v.row_keyed("rf-row", width: .Fill, justify: .SpaceBetween, align: .Center, padding: .xy(1, 0)) { mut v =>
+                v.row_keyed("rf-hints", gap: 2, align: .Center) { mut v =>
+                    v.text(" tab ", foreground: p.on_surface, background: p.container)
+                    v.text("- restart", foreground: p.outline)
+                    v.text(" esc ", foreground: p.on_surface, background: p.container)
+                    v.text("- command line", foreground: p.outline)
+                }
+                let right = "ogtype v"
+                right.push(VERSION)
+                right.push(" · ")
+                right.push(theme_label_lower(theme))
+                v.text(right, foreground: p.outline)
+            }
+        } else {
+            v.text("tab restart · esc cmd", foreground: p.outline, width: .Fill, align: .Center)
+        }
+    }
+}
+
+priv fn draw_results_compact(s: State, p: Palette, mut v: tui.View<Msg>, cols: u64, rows: u64) {
+    v.col_keyed("results-compact", width: .Fill, height: .Fill, align: .Center, justify: .Center, gap: 1) { mut v =>
+        draw_hero_results(s, p, mut v, cols)
+        if rows >= 20u64 {
+            draw_compact_metrics(s, p, mut v, cols)
+        }
+    }
+}
+
+priv fn draw_results(s: State, p: Palette, mut v: tui.View<Msg>, cols: u64, rows: u64, now_ns: u64, theme: ThemeChoice) {
+    let full = rows >= 38u64 && cols >= 74u64
+    let medium = !full && rows >= 27u64 && cols >= 74u64
+    v.col_keyed("results", width: .Fill, height: .Fill, gap: 0) { mut v =>
+        draw_results_header(s, p, mut v, cols, now_ns)
+        v.col_keyed("results-body", width: .Fill, height: .Fill, align: .Center, justify: .Center, gap: 1, padding: .xy(1, 0)) { mut v =>
+            if full || medium {
+                draw_hero_results(s, p, mut v, cols)
+                draw_telemetry_row(s, p, mut v, cols)
+                if full {
+                    draw_missed_keys(s, p, mut v)
+                }
+            } else {
+                draw_hero_results(s, p, mut v, cols)
+                if rows >= 20u64 && cols >= 46u64 {
+                    draw_compact_metrics(s, p, mut v, cols)
+                }
+            }
+            v.row_keyed("result-actions", gap: 2, align: .Center) { mut v =>
+                v.row_keyed("act-restart", background: p.low, padding: .xy(1, 0), height: .fixed(1)) { mut v =>
+                    v.text("↻  TAB — restart test", foreground: p.primary, bold: true)
+                    v.on_click(Msg.Restart)
+                }
+                v.row_keyed("act-next", background: p.low, padding: .xy(1, 0), height: .fixed(1)) { mut v =>
+                    v.text("→  NEXT — new prompt", foreground: p.on_surface)
+                    v.on_click(Msg.Restart)
+                }
+            }
+        }
+        draw_results_footer(s, p, mut v, cols, theme)
+    }
+}
+
+priv fn placeholder_for(o: OverlayKind) -> str {
+    match o {
+        .Command => "Search commands or type > ...",
+        .Language => "Filter languages...",
+        .Theme => "Filter themes...",
+        .None => "",
+    }
+}
+
+priv fn overlay_modal_width(view_cols: u64) -> u16 {
+    let w = if view_cols > 72u64 { 68u64 } else if view_cols > 5u64 { view_cols - 4u64 } else { 4u64 }
+    w.to_u16()
+}
+
+priv fn overlay_modal_height(o: OverlayKind, rows: u64) -> u16 {
+    let want = if o is .Command { 16u64 } else { 14u64 }
+    let h = if rows > 2u64 && rows - 2u64 < want { rows - 2u64 } else { want }
+    if h < 4u64 { 4u16 } else { h.to_u16() }
+}
+
+priv fn draw_overlay_input(s: State, p: Palette, mut v: tui.View<Msg>, o: OverlayKind) {
+    v.row_keyed("ov-input-row", width: .Fill, justify: .SpaceBetween, align: .Center) { mut v =>
+        v.row_keyed("ov-input", gap: 1, align: .Center) { mut v =>
+            v.text(">", foreground: p.primary_container, bold: true)
+            if s.command_text.len() == 0u64 {
+                v.text(placeholder_for(o), foreground: p.outline, dim: true)
+            } else {
+                v.text(s.command_text, foreground: p.on_surface)
+            }
+            let blink = ((v.now() / 500_000_000u64) % 2u64) == 0u64
+            v.text(if blink { "█" } else { " " }, foreground: p.primary_container)
+        }
+        let badge = if o is .Command { "esc" } else { "← esc back" }
+        v.text(" $badge ", foreground: p.on_surface_variant, background: p.high)
+    }
+}
+
+priv fn command_row_right(s: State, row: u64, p: Palette, mut v: tui.View<Msg>) {
+    match row {
+        0u64 => v.text(s.theme.label(), foreground: p.primary),
+        1u64 => v.text(if s.keyboard_visible { "compact" } else { "hidden" }, foreground: p.on_surface_variant),
+        2u64 => v.text(if s.caret_block { "block" } else { "line" }, foreground: p.on_surface_variant),
+        3u64 => v.text(mode_summary(s), foreground: p.secondary),
+        4u64 => v.text(s.language.label(), foreground: p.secondary),
+        5u64 => {
+            if s.punctuation && s.numbers {
+                v.text("enabled", foreground: p.primary)
+            } else if s.punctuation || s.numbers {
+                v.text("partial", foreground: p.secondary)
+            } else {
+                v.text("disabled", foreground: p.outline)
+            }
+        },
+        _ => v.text(" tab ", foreground: p.on_surface_variant, background: p.high),
+    }
+}
+
+priv fn draw_command_list(s: State, p: Palette, mut v: tui.View<Msg>) {
+    let ids = visible_commands(s.command_text)
+    if ids.len() == 0u64 {
+        v.text("No matching commands", foreground: p.outline, width: .Fill, align: .Center)
+        return
+    }
+    let last_cat = ""
+    for pos in 0..ids.len() {
+        let row = ids[pos]
+        let cat = command_category(row)
+        if cat != last_cat {
+            v.text(cat, foreground: p.outline, dim: true)
+            last_cat = cat
+        }
+        let selected = pos == s.command_selected
+        let row_bg = if selected { p.high } else { p.low }
+        let bar_fg = if selected { p.primary } else { p.low }
+        let label_fg = if selected { p.on_surface } else { p.on_surface_variant }
+        v.indexed(row) { mut v =>
+            v.row_keyed("cmd-row", width: .Fill, justify: .SpaceBetween, align: .Center, background: row_bg, padding: .xy(1, 0)) { mut v =>
+                v.row_keyed("cmd-left", gap: 1, align: .Center) { mut v =>
+                    v.text("▌", foreground: bar_fg)
+                    v.text(COMMAND_NAMES[row], foreground: label_fg, bold: selected)
+                }
+                command_row_right(s, row, p, mut v)
+            }
+        }
+    }
+}
+
+priv fn draw_language_list(s: State, p: Palette, mut v: tui.View<Msg>) {
+    let ids = visible_languages(s.command_text)
+    if ids.len() == 0u64 {
+        v.text("No matching languages", foreground: p.outline, width: .Fill, align: .Center)
+        return
+    }
+    v.text("SESSION / LANGUAGE", foreground: p.outline, dim: true)
+    for pos in 0..ids.len() {
+        let raw = ids[pos]
+        let lang = Language.from_index(raw)
+        let selected = pos == s.command_selected
+        let active = s.language == lang
+        let row_bg = if selected { p.high } else { p.low }
+        let bar_fg = if selected { p.primary } else { p.low }
+        let label_fg = if active { p.primary } else if selected { p.on_surface } else { p.on_surface_variant }
+        v.indexed(raw) { mut v =>
+            v.row_keyed("lang-row", width: .Fill, justify: .SpaceBetween, align: .Center, background: row_bg, padding: .xy(1, 0)) { mut v =>
+                v.row_keyed("lang-left", gap: 1, align: .Center) { mut v =>
+                    v.text("▌", foreground: bar_fg)
+                    v.text(lang.label(), foreground: label_fg, bold: selected || active)
+                    if active {
+                        v.text(" active ", foreground: p.primary, background: p.container)
+                    }
+                }
+                v.text(lang.hint(), foreground: p.outline)
+            }
+        }
+    }
+}
+
+priv fn draw_theme_list(s: State, p: Palette, mut v: tui.View<Msg>) {
+    let ids = visible_themes(s.command_text)
+    if ids.len() == 0u64 {
+        v.text("No matching themes", foreground: p.outline, width: .Fill, align: .Center)
+        return
+    }
+    v.text("APPEARANCE / THEME", foreground: p.outline, dim: true)
+    for pos in 0..ids.len() {
+        let raw = ids[pos]
+        let choice = ThemeChoice.from_index(raw)
+        let selected = pos == s.command_selected
+        let active = s.theme == choice
+        let row_bg = if selected { p.high } else { p.low }
+        let bar_fg = if selected { p.primary } else { p.low }
+        let label_fg = if active { p.primary } else if selected { p.on_surface } else { p.on_surface_variant }
+        let sw = theme_palette(choice)
+        v.indexed(raw) { mut v =>
+            v.row_keyed("theme-row", width: .Fill, justify: .SpaceBetween, align: .Center, background: row_bg, padding: .xy(1, 0)) { mut v =>
+                v.row_keyed("theme-left", gap: 1, align: .Center) { mut v =>
+                    v.text("▌", foreground: bar_fg)
+                    v.text(choice.label(), foreground: label_fg, bold: selected || active)
+                    if active {
+                        v.text(" active ", foreground: p.primary, background: p.container)
+                    }
+                }
+                v.rich() { mut v =>
+                    v.span("●", foreground: sw.primary)
+                    v.span(" ")
+                    v.span("●", foreground: sw.secondary)
+                    v.span(" ")
+                    v.span("●", foreground: sw.on_surface)
+                }
+            }
+        }
+    }
+}
+
+priv fn draw_overlay_footer(s: State, p: Palette, mut v: tui.View<Msg>, o: OverlayKind) {
+    v.divider(foreground: p.outline_variant)
+    v.row_keyed("ov-footer", width: .Fill, justify: .SpaceBetween, align: .Center) { mut v =>
+        if o is .Command {
+            let count = visible_commands(s.command_text).len()
+            v.row_keyed("ov-hints", gap: 2, align: .Center) { mut v =>
+                v.text("↑↓ navigate", foreground: p.outline)
+                v.text("↵ select", foreground: p.outline)
+                v.text("esc close", foreground: p.outline)
+            }
+            let right = dec(count)
+            right.push(" commands")
+            v.text(right, foreground: p.on_surface_variant)
+        } else if o is .Language {
+            let count = visible_languages(s.command_text).len()
+            v.row_keyed("ov-hints", gap: 2, align: .Center) { mut v =>
+                v.text("↑↓ navigate", foreground: p.outline)
+                v.text("↵ select", foreground: p.outline)
+                v.text("← back", foreground: p.outline)
+                v.text("esc close", foreground: p.outline)
+            }
+            let right = dec(count)
+            right.push(" languages")
+            v.text(right, foreground: p.on_surface_variant)
+        } else {
+            let count = visible_themes(s.command_text).len()
+            v.row_keyed("ov-hints", gap: 2, align: .Center) { mut v =>
+                v.text("↑↓ preview", foreground: p.outline)
+                v.text("↵ apply", foreground: p.outline)
+                v.text("← back", foreground: p.outline)
+                v.text("esc close", foreground: p.outline)
+            }
+            let right = dec(count)
+            right.push(" themes")
+            v.text(right, foreground: p.on_surface_variant)
+        }
+    }
+}
+
+priv fn draw_overlay(s: State, p: Palette, mut v: tui.View<Msg>, view_cols: u64, rows: u64) {
+    let o = s.overlay
+    if o is .None {
+        return
+    }
+    let modal_w = overlay_modal_width(view_cols)
+    let modal_h = overlay_modal_height(o, rows)
+    v.overlay("overlay", width: .fixed(modal_w), height: .fixed(modal_h), border: .Rounded, border_color: p.outline_variant, background: p.low, padding: .xy(1, 0), backdrop_alpha: 180u8, anchor: .Center, trap_focus: false) { mut v =>
+        draw_overlay_input(s, p, mut v, o)
+        v.divider(foreground: p.outline_variant)
+        if o is .Command {
+            draw_command_list(s, p, mut v)
+        } else if o is .Language {
+            draw_language_list(s, p, mut v)
+        } else {
+            draw_theme_list(s, p, mut v)
+        }
+        draw_overlay_footer(s, p, mut v, o)
     }
 }
 
@@ -730,24 +1249,27 @@ pub fn draw(s: State, mut v: tui.View<Msg>) {
     let frame = if view_cols > 96u64 { 96u64 } else { view_cols }
     let cols = if frame > 2u64 { frame - 2u64 } else { frame }
     let now_ns = v.now()
-    let show_keyboard = cols >= 66u64 && rows >= 24u64
-    let boxed_keyboard = show_keyboard && rows >= 34u64
-    v.col_keyed("root", width: .Fill, height: .Fill, background: bg_base(), align: .Center) { mut v =>
-        v.col_keyed("frame", width: .Fill, max_width: 96u16, height: .Fill, gap: 0, padding: .xy(1, 0)) { mut v =>
-            draw_header(s, mut v, cols, now_ns)
-            v.col_keyed("body", width: .Fill, height: .Fill, align: .Center, justify: .Center, gap: 1) { mut v =>
-                draw_arena(s, mut v, cols)
-                if show_keyboard {
-                    if boxed_keyboard {
-                        draw_keyboard_boxed(s, mut v)
-                    } else {
-                        draw_keyboard_compact(s, mut v)
+    let active_theme = if s.has_theme_preview { s.theme_preview } else { s.theme }
+    let p = theme_palette(active_theme)
+    let show_keyboard = s.keyboard_visible && cols >= 46u64 && rows >= 18u64
+    v.col_keyed("root", width: .Fill, height: .Fill, background: p.bg, align: .Center) { mut v =>
+        if s.phase is .Finished {
+            v.col_keyed("frame", width: .Fill, max_width: 96u16, height: .Fill, gap: 0, background: p.bg) { mut v =>
+                draw_results(s, p, mut v, cols, rows, now_ns, active_theme)
+            }
+        } else {
+            v.col_keyed("frame", width: .Fill, max_width: 96u16, height: .Fill, gap: 0, padding: .xy(1, 0), background: p.bg) { mut v =>
+                draw_header(s, p, mut v, cols, now_ns)
+                v.col_keyed("body", width: .Fill, height: .Fill, align: .Center, justify: .Center, gap: 2) { mut v =>
+                    draw_arena(s, p, mut v, cols)
+                    if show_keyboard {
+                        draw_keyboard_live(s, p, mut v)
                     }
                 }
-                draw_telemetry(s, mut v, cols, rows)
+                draw_footer_live(s, p, mut v, cols)
             }
-            draw_footer(s, mut v, cols)
         }
+        draw_overlay(s, p, mut v, view_cols, rows)
     }
 }
 
@@ -764,8 +1286,8 @@ pub fn update(mut s: State, msg: Msg) -> tui.Action {
         .Duration60 => { s.set_duration(60u64); .Redraw },
         .Duration120 => { s.set_duration(120u64); .Redraw },
         .Restart => { s.reset(); .Redraw },
-        .OpenCommand => { s.command_open = true; s.command_text = ""; .Redraw },
-        .CloseCommand => { s.command_open = false; s.command_text = ""; .Redraw },
+        .OpenCommand => { s.overlay = .Command; s.command_text = ""; s.command_selected = 0u64; .Redraw },
+        .CloseCommand => { s.overlay = .None; s.command_text = ""; .Redraw },
     }
 }
 

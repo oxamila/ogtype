@@ -49,3 +49,37 @@ priv const KEY_ROWS: [str; 3] = [
     "ASDFGHJKL;",
     "ZXCVBNM,./",
 ]
+
+priv const COMMAND_NAMES: [str; 7] = [
+    "Theme",
+    "Live Keyboard View",
+    "Caret Style",
+    "Test Mode",
+    "Language",
+    "Punctuation & Numbers",
+    "Restart Test",
+]
+
+priv const CODE_TS: [str; 3] = [
+    "const pulse = await telemetry.connect({ mode: 'oled', latency: 42, stream: true }); if (pulse.active) { renderSparkline(pulse.wpm); }",
+    "function decodePacket(buffer: Uint8Array): TelemetryFrame { const start = performance.now(); return { wpm: 118, accuracy: 98.4, latency: 42 }; }",
+    "export async function streamScore(client: Client, topic: string) { for await (const frame of client.listen(topic)) { renderSparkline(frame.wpm); } }",
+]
+
+priv const CODE_PY: [str; 3] = [
+    "def decode_packet(buffer: bytes, start: float) -> dict: return {'wpm': 118, 'accuracy': 98.4, 'latency': 42}",
+    "async def stream_score(client, topic): async for frame in client.listen(topic): render_sparkline(frame.wpm)",
+    "def connect(mode: str = 'oled', stream: bool = True): return Telemetry(mode=mode, stream=stream, latency=42)",
+]
+
+priv const CODE_RS: [str; 3] = [
+    "fn decode_packet(buffer: &[u8]) -> Telemetry { let start = now(); Telemetry { wpm: 118, accuracy: 98.4, latency: 42 } }",
+    "pub async fn stream_score(client: &Client, topic: &str) -> Result<(), Error> { let mut stream = client.listen(topic).await?; while let Some(frame) = stream.next().await { render_sparkline(frame.wpm); } Ok(()) }",
+    "fn connect(mode: Mode, stream: bool) -> Telemetry { Telemetry { mode, stream, latency: 42 } }",
+]
+
+priv const CODE_GO: [str; 3] = [
+    "func decodePacket(buffer []byte) Telemetry { start := time.Now(); return Telemetry{WPM: 118, Accuracy: 98.4, Latency: 42} }",
+    "func streamScore(ctx context.Context, client *Client, topic string) error { stream, err := client.Listen(ctx, topic); if err != nil { return err }; for frame := range stream { renderSparkline(frame.WPM) }; return nil }",
+    "func connect(mode string, stream bool) Telemetry { return Telemetry{Mode: mode, Stream: stream, Latency: 42} }",
+]

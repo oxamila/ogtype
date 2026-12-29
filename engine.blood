@@ -7,6 +7,124 @@ pub enum Mode { Time, Words, Quote, Zen }
 pub enum Phase { Idle, Running, Finished }
 
 @derive(Copy, Eq, Show)
+pub enum Language {
+    CodeTypeScript,
+    CodePython,
+    CodeRust,
+    CodeGo,
+    English200,
+    English1k,
+    Quotes,
+}
+
+@derive(Copy, Eq, Show)
+pub enum ThemeChoice {
+    Oled,
+    Monokai,
+    TokyoNight,
+    Nord,
+    Dracula,
+    Gruvbox,
+    Solarized,
+}
+
+@derive(Copy, Eq, Show)
+pub enum OverlayKind { None, Command, Language, Theme }
+
+pub fn Language.label(l: Language) -> str {
+    match l {
+        .CodeTypeScript => "code (typescript)",
+        .CodePython => "code (python)",
+        .CodeRust => "code (rust)",
+        .CodeGo => "code (go)",
+        .English200 => "english",
+        .English1k => "english 1k",
+        .Quotes => "quotes",
+    }
+}
+
+pub fn Language.hint(l: Language) -> str {
+    match l {
+        .CodeTypeScript => "ts / tsx",
+        .CodePython => "py",
+        .CodeRust => "rs",
+        .CodeGo => "go",
+        .English200 => "top 200",
+        .English1k => "1000 words",
+        .Quotes => "curated",
+    }
+}
+
+pub fn Language.is_code(l: Language) -> bool {
+    match l {
+        .CodeTypeScript | .CodePython | .CodeRust | .CodeGo => true,
+        _ => false,
+    }
+}
+
+pub fn Language.from_index(i: u64) -> Language {
+    match i {
+        0u64 => .CodeTypeScript,
+        1u64 => .CodePython,
+        2u64 => .CodeRust,
+        3u64 => .CodeGo,
+        4u64 => .English200,
+        5u64 => .English1k,
+        6u64 => .Quotes,
+        _ => .CodeTypeScript,
+    }
+}
+
+pub fn Language.index(l: Language) -> u64 {
+    match l {
+        .CodeTypeScript => 0u64,
+        .CodePython => 1u64,
+        .CodeRust => 2u64,
+        .CodeGo => 3u64,
+        .English200 => 4u64,
+        .English1k => 5u64,
+        .Quotes => 6u64,
+    }
+}
+
+pub fn ThemeChoice.label(t: ThemeChoice) -> str {
+    match t {
+        .Oled => "OLED Terminal",
+        .Monokai => "Monokai Pro",
+        .TokyoNight => "Tokyo Night",
+        .Nord => "Nord",
+        .Dracula => "Dracula",
+        .Gruvbox => "Gruvbox Dark",
+        .Solarized => "Solarized Dark",
+    }
+}
+
+pub fn ThemeChoice.from_index(i: u64) -> ThemeChoice {
+    match i {
+        0u64 => .Oled,
+        1u64 => .Monokai,
+        2u64 => .TokyoNight,
+        3u64 => .Nord,
+        4u64 => .Dracula,
+        5u64 => .Gruvbox,
+        6u64 => .Solarized,
+        _ => .Oled,
+    }
+}
+
+pub fn ThemeChoice.index(t: ThemeChoice) -> u64 {
+    match t {
+        .Oled => 0u64,
+        .Monokai => 1u64,
+        .TokyoNight => 2u64,
+        .Nord => 3u64,
+        .Dracula => 4u64,
+        .Gruvbox => 5u64,
+        .Solarized => 6u64,
+    }
+}
+
+@derive(Copy, Eq, Show)
 pub enum Msg {
     SetTime,
     SetWords,
@@ -58,6 +176,8 @@ pub struct State {
     duration: u64 = 30,
     punctuation: bool = false,
     numbers: bool = false,
+    language: Language = .CodeTypeScript,
+    theme: ThemeChoice = .Oled,
     target: str = "",
     quote_author: str = "",
     typed: Vec<u8> = [],
@@ -77,8 +197,15 @@ pub struct State {
     wpm_samples: Vec<u64> = [],
     latency: Vec<u64> = [],
     cadence: Vec<u8> = [],
-    command_open: bool = false,
+    key_errors: Vec<u8> = [],
+    overlay: OverlayKind = .None,
     command_text: str = "",
+    command_selected: u64 = 0,
+    theme_origin: ThemeChoice = .Oled,
+    theme_preview: ThemeChoice = .Oled,
+    has_theme_preview: bool = false,
+    keyboard_visible: bool = true,
+    caret_block: bool = true,
     notice: str = "",
 }
 
@@ -88,6 +215,7 @@ pub fn State.new() -> State {
         wpm_samples: Vec.new<u64>(),
         latency: Vec.new<u64>(),
         cadence: Vec.filled<u8>(56u64, 0u8),
+        key_errors: Vec.filled<u8>(128u64, 0u8),
     }
     s.reset()
     s
@@ -130,8 +258,40 @@ fn State.append_token(mut s: State, index: u64) {
     }
 }
 
+priv fn code_snippet(lang: Language, ix: u64) -> str {
+    match lang {
+        .CodePython => CODE_PY[ix % 3u64],
+        .CodeRust => CODE_RS[ix % 3u64],
+        .CodeGo => CODE_GO[ix % 3u64],
+        _ => CODE_TS[ix % 3u64],
+    }
+}
+
+fn State.append_code_tokens(mut s: State, count: u64) {
+    let produced = 0u64
+    while produced < count {
+        s.seed = next_rand(s.seed)
+        let snippet = code_snippet(s.language, (s.seed >> 32) % 3u64)
+        let toks = snippet.split(" ")
+        if toks.len() == 0u64 {
+            return
+        }
+        let remaining = count - produced
+        let take = if remaining < toks.len() { remaining } else { toks.len() }
+        for i in 0..take {
+            s.push_sep()
+            s.target.push(toks[i])
+        }
+        produced += take
+    }
+}
+
 fn State.extend_target(mut s: State) {
     if s.mode is .Quote || s.mode is .Words {
+        return
+    }
+    if s.language.is_code() {
+        s.append_code_tokens(70u64)
         return
     }
     for i in 0..90u64 {
@@ -143,6 +303,23 @@ fn State.extend_target(mut s: State) {
 fn State.generate_target(mut s: State) {
     s.target = ""
     s.quote_author = ""
+    if s.mode is .Quote || s.language is .Quotes {
+        let ix = (s.seed >> 32) % 8u64
+        s.target = QUOTE_TEXTS[ix]
+        s.quote_author = QUOTE_AUTHORS[ix]
+        return
+    }
+    if s.language.is_code() {
+        match s.mode {
+            .Words => {
+                let n = if s.duration == 0u64 { 30u64 } else { s.duration }
+                s.append_code_tokens(n)
+            },
+            .Zen => s.append_code_tokens(140u64),
+            _ => s.append_code_tokens(320u64),
+        }
+        return
+    }
     match s.mode {
         .Time => {
             for i in 0..260u64 {
@@ -157,17 +334,13 @@ fn State.generate_target(mut s: State) {
                 s.append_token(i)
             }
         },
-        .Quote => {
-            let ix = (s.seed >> 32) % 8u64
-            s.target = QUOTE_TEXTS[ix]
-            s.quote_author = QUOTE_AUTHORS[ix]
-        },
         .Zen => {
             for i in 0..120u64 {
                 s.push_sep()
                 s.append_token(i)
             }
         },
+        .Quote => (),
     }
 }
 
@@ -189,6 +362,7 @@ pub fn State.reset(mut s: State) {
     s.wpm_samples.clear()
     s.latency.clear()
     s.cadence = Vec.filled<u8>(56u64, 0u8)
+    s.key_errors = Vec.filled<u8>(128u64, 0u8)
     s.notice = ""
     s.generate_target()
 }
@@ -196,8 +370,45 @@ pub fn State.reset(mut s: State) {
 pub fn State.set_mode(mut s: State, m: Mode) {
     if !(s.mode == m) {
         s.mode = m
+        if m is .Quote {
+            s.language = .Quotes
+        } else if s.language is .Quotes {
+            s.language = .English200
+        }
         s.reset()
     }
+}
+
+pub fn State.select_language(mut s: State, lang: Language) {
+    s.language = lang
+    if lang is .Quotes {
+        s.mode = .Quote
+    } else if s.mode is .Quote {
+        s.mode = .Time
+    }
+    s.reset()
+}
+
+pub fn State.cycle_mode(mut s: State) {
+    let next = match s.mode {
+        .Time => Mode.Words,
+        .Words => Mode.Quote,
+        .Quote => Mode.Zen,
+        .Zen => Mode.Time,
+    }
+    s.set_mode(next)
+}
+
+pub fn State.raw_wpm(s: State) -> u64 {
+    if s.elapsed_ns == 0u64 {
+        return 0u64
+    }
+    let w = (s.keystrokes * 12_000_000_000u64) / s.elapsed_ns
+    if w > 999u64 { 999u64 } else { w }
+}
+
+pub fn State.elapsed_tenths(s: State) -> u64 {
+    s.elapsed_ns / 100_000_000u64
 }
 
 pub fn State.set_duration(mut s: State, n: u64) {
@@ -347,6 +558,10 @@ pub fn State.type_byte(mut s: State, b: u8, now_ns: u64) -> tui.Action {
     } else {
         s.errors += 1u64
         s.last_error_char = b.to_u32()
+        let kix = (b & 127u8).to_u64()
+        if kix < s.key_errors.len() && s.key_errors[kix] < 250u8 {
+            s.key_errors[kix] = s.key_errors[kix] + 1u8
+        }
     }
     s.last_key_ns = now_ns
     s.record_cadence(now_ns)
@@ -418,83 +633,281 @@ fn without_last_byte(text: str) -> str {
     out
 }
 
-fn State.command_key(mut s: State, code: u32, mods: u8) -> tui.Action {
-    if (mods & terminal.MOD_CTRL) != 0u8 {
+pub fn query_matches(label: str, query: str) -> bool {
+    let q = query.trim()
+    if q.len() == 0u64 {
+        return true
+    }
+    let l = std.text.ascii_lower_str(label)
+    let ql = std.text.ascii_lower_str(q)
+    l.contains(ql)
+}
+
+pub fn command_category(i: u64) -> str {
+    match i {
+        0u64 | 1u64 | 2u64 => "APPEARANCE",
+        3u64 | 4u64 | 5u64 => "SESSION",
+        _ => "ACTIONS",
+    }
+}
+
+pub fn visible_commands(query: str) -> Vec<u64> {
+    let out = Vec.new<u64>()
+    for i in 0..7u64 {
+        if query_matches(COMMAND_NAMES[i], query) || query_matches(command_category(i), query) {
+            out.push(i)
+        }
+    }
+    out
+}
+
+pub fn visible_languages(query: str) -> Vec<u64> {
+    let out = Vec.new<u64>()
+    for i in 0..7u64 {
+        let lang = Language.from_index(i)
+        if query_matches(lang.label(), query) || query_matches(lang.hint(), query) {
+            out.push(i)
+        }
+    }
+    out
+}
+
+pub fn visible_themes(query: str) -> Vec<u64> {
+    let out = Vec.new<u64>()
+    for i in 0..7u64 {
+        let t = ThemeChoice.from_index(i)
+        if query_matches(t.label(), query) {
+            out.push(i)
+        }
+    }
+    out
+}
+
+fn State.dismiss_overlay(mut s: State) {
+    s.overlay = .None
+    s.command_text = ""
+    s.command_selected = 0
+    s.has_theme_preview = false
+}
+
+fn State.cancel_overlay(mut s: State) {
+    if s.overlay is .Theme {
+        s.theme = s.theme_origin
+        s.theme_preview = s.theme_origin
+    }
+    s.dismiss_overlay()
+}
+
+fn State.back_to_commands(mut s: State) {
+    if s.overlay is .Theme {
+        s.theme = s.theme_origin
+        s.theme_preview = s.theme_origin
+    }
+    s.overlay = .Command
+    s.command_text = ""
+    s.command_selected = 0
+    s.has_theme_preview = false
+}
+
+fn State.preview_selected_theme(mut s: State) {
+    if !(s.overlay is .Theme) {
+        return
+    }
+    let ids = visible_themes(s.command_text)
+    if ids.len() == 0u64 {
+        return
+    }
+    let ix = if s.command_selected < ids.len() { s.command_selected } else { 0u64 }
+    s.theme_preview = ThemeChoice.from_index(ids[ix])
+    s.has_theme_preview = true
+}
+
+fn State.overlay_key(mut s: State, code: u32, mods: u8) -> tui.Action {
+    if (mods & (terminal.MOD_CTRL | terminal.MOD_ALT | terminal.MOD_SUPER)) != 0u8 {
         return .None
     }
     if code == terminal.KEY_ESCAPE {
-        s.command_open = false
-        s.command_text = ""
+        s.cancel_overlay()
+        return .Redraw
+    }
+    if code == terminal.KEY_LEFT {
+        if s.overlay is .Language || s.overlay is .Theme {
+            s.back_to_commands()
+            return .Redraw
+        }
+        return .None
+    }
+    if code == terminal.KEY_UP || code == terminal.KEY_DOWN {
+        let count = if s.overlay is .Language {
+            visible_languages(s.command_text).len()
+        } else if s.overlay is .Theme {
+            visible_themes(s.command_text).len()
+        } else {
+            visible_commands(s.command_text).len()
+        }
+        if count == 0u64 {
+            return .Redraw
+        }
+        if code == terminal.KEY_UP {
+            if s.command_selected == 0u64 {
+                s.command_selected = count - 1u64
+            } else {
+                s.command_selected -= 1u64
+            }
+        } else {
+            s.command_selected = (s.command_selected + 1u64) % count
+        }
+        s.preview_selected_theme()
         return .Redraw
     }
     if code == terminal.KEY_ENTER {
-        return s.execute_command()
+        return s.overlay_activate()
     }
     if code == terminal.KEY_BACKSPACE {
+        if s.command_text.len() == 0u64 && (s.overlay is .Language || s.overlay is .Theme) {
+            s.back_to_commands()
+            return .Redraw
+        }
         s.command_text = without_last_byte(s.command_text)
+        s.command_selected = 0u64
+        s.preview_selected_theme()
         return .Redraw
     }
     if code >= 32u32 && code <= 126u32 {
-        s.command_text.push_byte(code.to_u8())
+        s.command_text.push_byte(code.to_u8() & 127u8)
+        s.command_selected = 0u64
+        s.preview_selected_theme()
         return .Redraw
     }
     .None
 }
 
-fn State.execute_command(mut s: State) -> tui.Action {
+fn State.quick_command(mut s: State) -> Option<tui.Action> {
     let cmd = s.command_text.trim()
-    s.command_open = false
-    s.command_text = ""
     if cmd == "quit" || cmd == "exit" || cmd == "q" {
-        return .Quit
+        return .Some(.Quit)
     }
     if cmd == "restart" || cmd == "tab" {
         s.reset()
-        return .Redraw
+        s.dismiss_overlay()
+        return .Some(.Redraw)
     }
     if mode_from_slug(cmd) is .Some(m) {
-        s.mode = m
-        s.reset()
-        return .Redraw
+        if s.mode == m {
+            s.reset()
+        } else {
+            s.set_mode(m)
+        }
+        s.dismiss_overlay()
+        return .Some(.Redraw)
     }
     if cmd == "punctuation" {
         s.punctuation = !s.punctuation
         s.reset()
-        return .Redraw
+        s.dismiss_overlay()
+        return .Some(.Redraw)
     }
     if cmd == "numbers" {
         s.numbers = !s.numbers
         s.reset()
-        return .Redraw
+        s.dismiss_overlay()
+        return .Some(.Redraw)
     }
     match cmd {
-        "15" => { s.set_duration(15u64); return .Redraw },
-        "30" => { s.set_duration(30u64); return .Redraw },
-        "60" => { s.set_duration(60u64); return .Redraw },
-        "120" => { s.set_duration(120u64); return .Redraw },
+        "15" => { s.set_duration(15u64); s.dismiss_overlay(); return .Some(.Redraw) },
+        "30" => { s.set_duration(30u64); s.dismiss_overlay(); return .Some(.Redraw) },
+        "60" => { s.set_duration(60u64); s.dismiss_overlay(); return .Some(.Redraw) },
+        "120" => { s.set_duration(120u64); s.dismiss_overlay(); return .Some(.Redraw) },
         "help" | "?" => {
-            s.notice = "commands: time words quote zen punctuation numbers 15 30 60 120 restart quit"
-            return .Redraw
-        },
-        "status" => {
-            let msg = "mode: "
-            msg.push(s.mode.label())
-            msg.push(" · duration: ")
-            std.text.push_u64(mut msg, s.duration)
-            if s.punctuation { msg.push(" · punctuation on") }
-            if s.numbers { msg.push(" · numbers on") }
-            s.notice = msg
-            return .Redraw
+            s.notice = "commands: theme language keyboard caret mode punctuation restart quit"
+            s.dismiss_overlay()
+            return .Some(.Redraw)
         },
         "clear" => {
             s.notice = ""
-            return .Redraw
+            s.dismiss_overlay()
+            return .Some(.Redraw)
         },
-        _ => {
-            s.notice = "unknown command - type help"
-            return .Redraw
-        },
+        _ => (),
     }
+    .None
+}
+
+fn State.overlay_activate(mut s: State) -> tui.Action {
+    if s.overlay is .Language {
+        let ids = visible_languages(s.command_text)
+        if ids.len() == 0u64 {
+            return .Redraw
+        }
+        let ix = if s.command_selected < ids.len() { s.command_selected } else { 0u64 }
+        s.select_language(Language.from_index(ids[ix]))
+        s.dismiss_overlay()
+        return .Redraw
+    }
+    if s.overlay is .Theme {
+        let ids = visible_themes(s.command_text)
+        if ids.len() == 0u64 {
+            return .Redraw
+        }
+        let ix = if s.command_selected < ids.len() { s.command_selected } else { 0u64 }
+        s.theme = ThemeChoice.from_index(ids[ix])
+        s.theme_preview = s.theme
+        s.dismiss_overlay()
+        return .Redraw
+    }
+    if s.quick_command() is .Some(act) {
+        return act
+    }
+    let ids = visible_commands(s.command_text)
+    if ids.len() == 0u64 {
+        return .Redraw
+    }
+    let ix = if s.command_selected < ids.len() { s.command_selected } else { 0u64 }
+    let row = ids[ix]
+    match row {
+        0u64 => {
+            s.theme_origin = s.theme
+            s.theme_preview = s.theme
+            s.has_theme_preview = true
+            s.overlay = .Theme
+            s.command_text = ""
+            s.command_selected = s.theme.index()
+        },
+        1u64 => {
+            s.keyboard_visible = !s.keyboard_visible
+            s.dismiss_overlay()
+        },
+        2u64 => {
+            s.caret_block = !s.caret_block
+            s.dismiss_overlay()
+        },
+        3u64 => {
+            s.cycle_mode()
+            s.dismiss_overlay()
+        },
+        4u64 => {
+            s.overlay = .Language
+            s.command_text = ""
+            s.command_selected = s.language.index()
+        },
+        5u64 => {
+            if s.punctuation || s.numbers {
+                s.punctuation = false
+                s.numbers = false
+            } else {
+                s.punctuation = true
+                s.numbers = true
+            }
+            s.reset()
+            s.dismiss_overlay()
+        },
+        6u64 => {
+            s.reset()
+            s.dismiss_overlay()
+        },
+        _ => s.dismiss_overlay(),
+    }
+    .Redraw
 }
 
 pub fn State.handle_event(mut s: State, ev: terminal.Event) -> tui.Action {
@@ -503,8 +916,8 @@ pub fn State.handle_event(mut s: State, ev: terminal.Event) -> tui.Action {
             if kind == terminal.KEY_RELEASE {
                 return .None
             }
-            if s.command_open {
-                return s.command_key(code, mods)
+            if !(s.overlay is .None) {
+                return s.overlay_key(code, mods)
             }
             if (mods & (terminal.MOD_CTRL | terminal.MOD_ALT | terminal.MOD_SUPER)) != 0u8 {
                 return .None
@@ -514,8 +927,9 @@ pub fn State.handle_event(mut s: State, ev: terminal.Event) -> tui.Action {
                 return .Redraw
             }
             if code == terminal.KEY_ESCAPE {
-                s.command_open = true
+                s.overlay = .Command
                 s.command_text = ""
+                s.command_selected = 0u64
                 return .Redraw
             }
             if code == terminal.KEY_BACKSPACE {
