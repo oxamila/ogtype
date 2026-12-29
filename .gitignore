@@ -1,0 +1,11 @@
+# Keep the stamp file so `npm pack` still sees the vendor directory before CI fills it.
+vendor/*
+!vendor/.gitkeep
+node_modules/
+dist/
+ogtype.exe
+*.exe
+*.log
+*.tmp
+.DS_Store
+Thumbs.db

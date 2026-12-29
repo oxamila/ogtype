@@ -1,0 +1,49 @@
+{
+  "name": "ogtype",
+  "version": "0.1.0",
+  "description": "High-contrast terminal typing trainer inspired by Monkeytype, written in Blood.",
+  "license": "MIT",
+  "author": "oxamila",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/oxamila/ogtype.git"
+  },
+  "homepage": "https://github.com/oxamila/ogtype#readme",
+  "bugs": {
+    "url": "https://github.com/oxamila/ogtype/issues"
+  },
+  "keywords": [
+    "typing",
+    "typing-practice",
+    "tui",
+    "terminal",
+    "monkeytype",
+    "blood",
+    "cli",
+    "wpm"
+  ],
+  "bin": {
+    "ogtype": "bin/ogtype.js"
+  },
+  "files": [
+    "bin/",
+    "vendor/",
+    "README.md",
+    "LICENSE",
+    "CHANGELOG.md"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "test": "node --test",
+    "check:commits": "node scripts/check-commits.mjs",
+    "check:release": "node scripts/check-release.mjs",
+    "check:blood": "blood check && blood test && blood lint",
+    "build": "blood build ogtype.main -o dist/ogtype"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  }
+}
