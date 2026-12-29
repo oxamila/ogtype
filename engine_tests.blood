@@ -1,0 +1,113 @@
+namespace ogtype
+
+test "new state starts idle with generated target" {
+    let s = State.new()
+    assert s.phase is .Idle
+    assert s.target.len() > 0u64
+    assert s.keystrokes == 0u64
+    assert s.accuracy_tenths() == 1000u64
+    assert s.wpm() == 0u64
+}
+
+test "modes generate targets and words uses duration as count" {
+    let s = State.new()
+    s.mode = .Words
+    s.duration = 15u64
+    s.reset()
+    assert s.target.split(" ").len() == 15u64
+    s.punctuation = true
+    s.numbers = true
+    s.reset()
+    assert s.target.len() > 0u64
+    assert s.target.contains(",") || s.target.contains(".") || s.target.contains("!") || s.target.contains("?")
+    s.mode = .Quote
+    s.reset()
+    assert s.target.len() > 10u64
+    assert s.quote_author.len() > 0u64
+    s.mode = .Zen
+    s.reset()
+    assert s.target.len() > 100u64
+}
+
+test "typing correct characters updates wpm accuracy and finishes words" {
+    let s = State.new()
+    s.mode = .Words
+    s.target = "abc"
+    s.typed.clear()
+    let a = s.type_byte(97u8, 1_000_000_000u64)
+    assert a is .Redraw
+    assert s.phase is .Running
+    s.type_byte(98u8, 1_500_000_000u64)
+    s.type_byte(99u8, 2_000_000_000u64)
+    assert s.phase is .Finished
+    assert s.keystrokes == 3u64
+    assert s.correct_keystrokes == 3u64
+    assert s.errors == 0u64
+    assert s.accuracy_tenths() == 1000u64
+    assert s.wpm() == 36u64
+}
+
+test "wrong keys count errors and backspace removes last char" {
+    let s = State.new()
+    s.mode = .Words
+    s.target = "abc"
+    s.typed.clear()
+    s.type_byte(97u8, 1_000_000_000u64)
+    s.type_byte(120u8, 1_100_000_000u64)
+    assert s.keystrokes == 2u64
+    assert s.errors == 1u64
+    assert s.correct_keystrokes == 1u64
+    assert s.accuracy_tenths() == 500u64
+    assert s.typed.len() == 2u64
+    s.backspace()
+    assert s.typed.len() == 1u64
+    assert s.correct_now == 1u64
+    s.type_byte(98u8, 1_200_000_000u64)
+    s.type_byte(99u8, 1_300_000_000u64)
+    assert s.phase is .Finished
+    assert s.correct_now == 3u64
+}
+
+test "time mode finishes when the duration elapses" {
+    let s = State.new()
+    s.mode = .Time
+    s.duration = 15u64
+    s.target = "abc"
+    s.typed.clear()
+    s.type_byte(97u8, 1_000_000_000u64)
+    assert s.phase is .Running
+    s.advance(16_000_000_000u64)
+    assert s.phase is .Finished
+    assert s.timer_seconds() == 0u64
+    assert s.wpm_samples.len() >= 1u64
+}
+
+test "command line switches mode and quits" {
+    let s = State.new()
+    s.command_open = true
+    s.command_text = "words"
+    let enter = terminal.Event.Key { code: terminal.KEY_ENTER, mods: 0u8, kind: terminal.KEY_PRESS }
+    assert s.handle_event(enter) is .Redraw
+    assert s.mode is .Words
+    assert !s.command_open
+    s.command_open = true
+    s.command_text = "15"
+    assert s.handle_event(enter) is .Redraw
+    assert s.duration == 15u64
+    s.command_open = true
+    s.command_text = "quit"
+    assert s.handle_event(enter) is .Quit
+}
+
+test "wrap target keeps all bytes and respects width" {
+    let lines = wrap_target("alpha beta gamma delta", 10u64)
+    assert lines.len() >= 2u64
+    assert lines[0u64].start == 0u64
+    assert lines[lines.len() - 1u64].end == 22u64
+    for i in 0..lines.len() {
+        assert lines[i].end - lines[i].start <= 10u64
+        if i > 0u64 {
+            assert lines[i].start == lines[i - 1u64].end
+        }
+    }
+}

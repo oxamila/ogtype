@@ -1,0 +1,51 @@
+namespace ogtype
+
+priv const WORDS: [str; 100] = [
+    "the", "be", "to", "of", "and", "a", "in", "that", "have", "it",
+    "for", "not", "on", "with", "he", "as", "you", "do", "at", "this",
+    "but", "his", "by", "from", "they", "we", "say", "her", "she", "or",
+    "an", "will", "my", "one", "all", "would", "there", "their", "what", "so",
+    "up", "out", "if", "about", "who", "get", "which", "go", "me", "when",
+    "make", "can", "like", "time", "no", "just", "him", "know", "take", "people",
+    "into", "year", "your", "good", "some", "could", "them", "see", "other", "than",
+    "then", "now", "look", "only", "come", "its", "over", "think", "also", "back",
+    "after", "use", "two", "how", "our", "work", "first", "well", "way", "even",
+    "new", "want", "because", "any", "these", "give", "day", "most", "us", "is",
+]
+
+priv const PUNCT: [str; 8] = [",", ".", "!", "?", ";", ":", "-", "'"]
+
+priv const QUOTE_TEXTS: [str; 8] = [
+    "The only way to do great work is to love what you do. If you have not found it yet, keep looking. Do not settle.",
+    "Simplicity is the ultimate sophistication. Everything should be made as simple as possible, but not simpler.",
+    "Programs must be written for people to read, and only incidentally for machines to execute.",
+    "Success is not final, failure is not fatal: it is the courage to continue that counts.",
+    "The best way to predict the future is to invent it. The best way to understand a system is to try to change it.",
+    "Talk is cheap. Show me the code. A good programmer is someone who always looks both ways before crossing a one-way street.",
+    "First, solve the problem. Then, write the code. Any fool can write code that a computer can understand.",
+    "It is not enough to be busy. The question is: what are we busy about? Focus is a matter of deciding what not to do.",
+]
+
+priv const QUOTE_AUTHORS: [str; 8] = [
+    "Steve Jobs",
+    "Leonardo da Vinci",
+    "Harold Abelson",
+    "Winston Churchill",
+    "Alan Kay",
+    "Linus Torvalds",
+    "John Johnson",
+    "Tim Ferriss",
+]
+
+priv const COMMANDS: [str; 15] = [
+    "time", "words", "quote", "zen",
+    "punctuation", "numbers",
+    "15", "30", "60", "120",
+    "restart", "quit", "help", "status", "clear",
+]
+
+priv const KEY_ROWS: [str; 3] = [
+    "QWERTYUIOP",
+    "ASDFGHJKL;",
+    "ZXCVBNM,./",
+]

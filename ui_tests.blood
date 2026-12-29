@@ -1,0 +1,64 @@
+namespace ogtype
+
+test "wide view renders brand arena keyboard and telemetry" {
+    let s = State.new()
+    let app = tui.TestApp<Msg>.new(120u16, 36u16)
+    let _ = app.draw() { mut v => draw(s, mut v) }
+    assert app.contains("ogtype")
+    assert app.contains("WPM_RATE") && app.contains("PRECISION") && app.contains("LATENCY") && app.contains("CADENCE")
+    assert app.contains("tab") && app.contains("command line")
+    assert app.contains("Q") && app.contains("space")
+}
+
+test "80x24 view stays useful with inline bar and no overflow crash" {
+    let s = State.new()
+    let app = tui.TestApp<Msg>.new(80u16, 24u16)
+    let _ = app.draw() { mut v => draw(s, mut v) }
+    assert app.contains("ogtype")
+    assert app.contains("WPM_RATE") && app.contains("CADENCE")
+    assert app.contains("time") && app.contains("words") && app.contains("quote") && app.contains("zen")
+}
+
+test "narrow and short views switch to compact telemetry and hints" {
+    let s = State.new()
+    let app = tui.TestApp<Msg>.new(58u16, 22u16)
+    let _ = app.draw() { mut v => draw(s, mut v) }
+    assert app.contains("ogtype")
+    assert app.contains("WPM ")
+    assert app.contains("tab restart") || app.contains("tab")
+    let tiny = tui.TestApp<Msg>.new(40u16, 14u16)
+    let _ = tiny.draw() { mut v => draw(s, mut v) }
+    assert tiny.contains("ogtype")
+    assert tiny.contains("WPM ")
+    assert tiny.contains("tab restart")
+}
+
+test "update changes modes and resets stats" {
+    let s = State.new()
+    let before = s.target.clone()
+    assert update(mut s, Msg.SetWords) is .Redraw
+    assert s.mode is .Words
+    assert update(mut s, Msg.Duration15) is .Redraw
+    assert s.duration == 15u64
+    assert update(mut s, Msg.Restart) is .Redraw
+    assert s.target.len() > 0u64
+    assert update(mut s, Msg.TogglePunctuation) is .Redraw
+    assert s.punctuation
+    assert update(mut s, Msg.OpenCommand) is .Redraw
+    assert s.command_open
+    assert update(mut s, Msg.CloseCommand) is .Redraw
+    assert !s.command_open
+    if before.len() == 0u64 {
+        assert false
+    }
+}
+
+test "command bar renders when open" {
+    let s = State.new()
+    s.command_open = true
+    s.command_text = "words"
+    let app = tui.TestApp<Msg>.new(120u16, 36u16)
+    let _ = app.draw() { mut v => draw(s, mut v) }
+    assert app.contains(">") && app.contains("words")
+    assert app.contains("enter run")
+}

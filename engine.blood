@@ -1,0 +1,554 @@
+namespace ogtype
+
+@derive(Copy, Eq, Show)
+pub enum Mode { Time, Words, Quote, Zen }
+
+@derive(Copy, Eq, Show)
+pub enum Phase { Idle, Running, Finished }
+
+@derive(Copy, Eq, Show)
+pub enum Msg {
+    SetTime,
+    SetWords,
+    SetQuote,
+    SetZen,
+    TogglePunctuation,
+    ToggleNumbers,
+    Duration15,
+    Duration30,
+    Duration60,
+    Duration120,
+    Restart,
+    OpenCommand,
+    CloseCommand,
+}
+
+pub fn Mode.label(m: Mode) -> str {
+    match m {
+        .Time => "time",
+        .Words => "words",
+        .Quote => "quote",
+        .Zen => "zen",
+    }
+}
+
+pub fn Mode.is_timed(m: Mode) -> bool {
+    match m {
+        .Time | .Words => true,
+        .Quote | .Zen => false,
+    }
+}
+
+priv fn mode_from_slug(s: str) -> Option<Mode> {
+    match s {
+        "time" => .Some(.Time),
+        "words" => .Some(.Words),
+        "quote" => .Some(.Quote),
+        "zen" => .Some(.Zen),
+        _ => .None,
+    }
+}
+
+priv fn next_rand(x: u64) -> u64 {
+    x.wrapping_mul(6364136223846793005u64).wrapping_add(1442695040888963407u64)
+}
+
+pub struct State {
+    mode: Mode = .Time,
+    duration: u64 = 30,
+    punctuation: bool = false,
+    numbers: bool = false,
+    target: str = "",
+    quote_author: str = "",
+    typed: Vec<u8> = [],
+    phase: Phase = .Idle,
+    start_ns: u64 = 0,
+    finished_ns: u64 = 0,
+    elapsed_ns: u64 = 0,
+    last_key_ns: u64 = 0,
+    last_sample_ns: u64 = 0,
+    keystrokes: u64 = 0,
+    correct_keystrokes: u64 = 0,
+    correct_now: u64 = 0,
+    errors: u64 = 0,
+    last_char: u32 = 0,
+    last_error_char: u32 = 0,
+    seed: u64 = 0x9e3779b97f4a7c15u64,
+    wpm_samples: Vec<u64> = [],
+    latency: Vec<u64> = [],
+    cadence: Vec<u8> = [],
+    command_open: bool = false,
+    command_text: str = "",
+    notice: str = "",
+}
+
+pub fn State.new() -> State {
+    let s = State {
+        typed: Vec.new<u8>(),
+        wpm_samples: Vec.new<u64>(),
+        latency: Vec.new<u64>(),
+        cadence: Vec.filled<u8>(56u64, 0u8),
+    }
+    s.reset()
+    s
+}
+
+fn State.push_sep(mut s: State) {
+    if s.target.len() > 0 {
+        s.target.push(" ")
+    }
+}
+
+fn State.append_token(mut s: State, index: u64) {
+    s.seed = next_rand(s.seed)
+    if s.numbers && (index % 5u64) == 2u64 {
+        let digits = 2u64 + ((s.seed >> 40) % 3u64)
+        let base = 10u64
+        let value = base + ((s.seed >> 8) % 90u64)
+        let token = ""
+        if digits >= 3u64 {
+            std.text.push_u64(mut token, value * 10u64 + (s.seed % 10u64))
+        } else {
+            std.text.push_u64(mut token, value)
+        }
+        s.target.push(token)
+        return
+    }
+    let word = WORDS[(s.seed >> 33) % 100u64]
+    if s.punctuation && (index % 7u64) == 3u64 {
+        let cap = ""
+        cap.push_byte(std.text.ascii_upper(word.byte(0)) & 127u8)
+        for j in 1..word.len() {
+            cap.push_byte(word.byte(j) & 127u8)
+        }
+        s.target.push(cap)
+    } else {
+        s.target.push(word)
+    }
+    if s.punctuation && (index % 4u64) == 2u64 {
+        s.target.push(PUNCT[(s.seed >> 7) % 8u64])
+    }
+}
+
+fn State.extend_target(mut s: State) {
+    if s.mode is .Quote || s.mode is .Words {
+        return
+    }
+    for i in 0..90u64 {
+        s.push_sep()
+        s.append_token(i)
+    }
+}
+
+fn State.generate_target(mut s: State) {
+    s.target = ""
+    s.quote_author = ""
+    match s.mode {
+        .Time => {
+            for i in 0..260u64 {
+                s.push_sep()
+                s.append_token(i)
+            }
+        },
+        .Words => {
+            let n = if s.duration == 0u64 { 30u64 } else { s.duration }
+            for i in 0..n {
+                s.push_sep()
+                s.append_token(i)
+            }
+        },
+        .Quote => {
+            let ix = (s.seed >> 32) % 8u64
+            s.target = QUOTE_TEXTS[ix]
+            s.quote_author = QUOTE_AUTHORS[ix]
+        },
+        .Zen => {
+            for i in 0..120u64 {
+                s.push_sep()
+                s.append_token(i)
+            }
+        },
+    }
+}
+
+pub fn State.reset(mut s: State) {
+    s.seed = next_rand(s.seed)
+    s.typed.clear()
+    s.phase = .Idle
+    s.start_ns = 0
+    s.finished_ns = 0
+    s.elapsed_ns = 0
+    s.last_key_ns = 0
+    s.last_sample_ns = 0
+    s.keystrokes = 0
+    s.correct_keystrokes = 0
+    s.correct_now = 0
+    s.errors = 0
+    s.last_char = 0
+    s.last_error_char = 0
+    s.wpm_samples.clear()
+    s.latency.clear()
+    s.cadence = Vec.filled<u8>(56u64, 0u8)
+    s.notice = ""
+    s.generate_target()
+}
+
+pub fn State.set_mode(mut s: State, m: Mode) {
+    if !(s.mode == m) {
+        s.mode = m
+        s.reset()
+    }
+}
+
+pub fn State.set_duration(mut s: State, n: u64) {
+    s.duration = n
+    if s.mode is .Time || s.mode is .Words {
+        s.reset()
+    }
+}
+
+pub fn State.timer_seconds(s: State) -> u64 {
+    let elapsed = s.elapsed_ns / 1_000_000_000u64
+    if s.mode is .Time {
+        if elapsed >= s.duration { 0u64 } else { s.duration - elapsed }
+    } else {
+        elapsed
+    }
+}
+
+pub fn State.wpm(s: State) -> u64 {
+    if s.elapsed_ns == 0u64 {
+        return 0u64
+    }
+    let w = (s.correct_now * 12_000_000_000u64) / s.elapsed_ns
+    if w > 999u64 { 999u64 } else { w }
+}
+
+pub fn State.accuracy_tenths(s: State) -> u64 {
+    if s.keystrokes == 0u64 {
+        return 1000u64
+    }
+    (s.correct_keystrokes * 1000u64) / s.keystrokes
+}
+
+pub fn State.consistency(s: State) -> u64 {
+    let n = s.wpm_samples.len()
+    if n < 2u64 {
+        return 100u64
+    }
+    let lo = 9999u64
+    let hi = 0u64
+    let sum = 0u64
+    for i in 0..n {
+        let v = s.wpm_samples[i]
+        sum += v
+        if v < lo { lo = v }
+        if v > hi { hi = v }
+    }
+    let avg = sum / n
+    if avg == 0u64 {
+        return 100u64
+    }
+    let spread = ((hi - lo) * 100u64) / (avg * 2u64)
+    if spread >= 100u64 { 0u64 } else { 100u64 - spread }
+}
+
+pub fn State.latency_avg_ms(s: State) -> u64 {
+    let n = s.latency.len()
+    if n == 0u64 {
+        return 0u64
+    }
+    let sum = 0u64
+    for i in 0..n {
+        sum += s.latency[i]
+    }
+    sum / n
+}
+
+pub fn State.next_char(s: State) -> Option<u32> {
+    if s.phase is .Finished {
+        return .None
+    }
+    let cursor = s.typed.len()
+    if cursor >= s.target.len() {
+        return .None
+    }
+    .Some(s.target.byte(cursor).to_u32())
+}
+
+fn State.record_latency(mut s: State, now_ns: u64) {
+    if s.last_key_ns == 0u64 || now_ns <= s.last_key_ns {
+        return
+    }
+    let ms = (now_ns - s.last_key_ns) / 1_000_000u64
+    if ms < 1u64 { ms = 1u64 }
+    if ms > 999u64 { ms = 999u64 }
+    if s.latency.len() >= 28u64 {
+        s.latency.drop_front(1u64)
+    }
+    s.latency.push(ms)
+}
+
+fn State.record_cadence(mut s: State, now_ns: u64) {
+    if s.start_ns == 0u64 || now_ns < s.start_ns {
+        return
+    }
+    let slot = ((now_ns - s.start_ns) / 200_000_000u64) % 56u64
+    let ix = slot
+    if s.cadence.len() > ix && s.cadence[ix] < 4u8 {
+        s.cadence[ix] = s.cadence[ix] + 1u8
+    }
+}
+
+fn State.finish(mut s: State, now_ns: u64) {
+    if s.phase is .Finished {
+        return
+    }
+    s.phase = .Finished
+    s.finished_ns = now_ns
+    if s.start_ns > 0u64 && now_ns > s.start_ns {
+        s.elapsed_ns = now_ns - s.start_ns
+    }
+    if s.wpm_samples.len() >= 48u64 {
+        s.wpm_samples.drop_front(1u64)
+    }
+    s.wpm_samples.push(s.wpm())
+}
+
+pub fn State.type_byte(mut s: State, b: u8, now_ns: u64) -> tui.Action {
+    if s.phase is .Finished {
+        return .None
+    }
+    if s.phase is .Idle {
+        s.phase = .Running
+        s.start_ns = now_ns
+        s.last_key_ns = now_ns
+        s.last_sample_ns = now_ns
+        s.elapsed_ns = 0u64
+    }
+    s.record_latency(now_ns)
+    s.notice = ""
+    let cursor = s.typed.len()
+    if cursor >= s.target.len() {
+        if s.mode is .Time || s.mode is .Zen {
+            s.extend_target()
+        } else {
+            s.finish(now_ns)
+            return .Redraw
+        }
+    }
+    let expected = s.target.byte(s.typed.len())
+    s.typed.push(b)
+    s.keystrokes += 1u64
+    s.last_char = b.to_u32()
+    if b == expected {
+        s.correct_keystrokes += 1u64
+        s.correct_now += 1u64
+    } else {
+        s.errors += 1u64
+        s.last_error_char = b.to_u32()
+    }
+    s.last_key_ns = now_ns
+    s.record_cadence(now_ns)
+    if now_ns > s.start_ns {
+        s.elapsed_ns = now_ns - s.start_ns
+    }
+    if s.mode is .Time {
+        if s.elapsed_ns >= s.duration * 1_000_000_000u64 {
+            s.finish(now_ns)
+            return .Redraw
+        }
+        if s.typed.len() >= s.target.len() {
+            s.extend_target()
+        }
+    } else if s.mode is .Zen {
+        if s.typed.len() >= s.target.len() {
+            s.extend_target()
+        }
+    } else {
+        if s.typed.len() >= s.target.len() {
+            s.finish(now_ns)
+        }
+    }
+    .Redraw
+}
+
+pub fn State.backspace(mut s: State) -> tui.Action {
+    if s.phase is .Finished {
+        return .None
+    }
+    let n = s.typed.len()
+    if n == 0u64 {
+        return .None
+    }
+    let ix = n - 1u64
+    if ix < s.target.len() && s.typed[ix] == s.target.byte(ix) {
+        if s.correct_now > 0u64 { s.correct_now -= 1u64 }
+    }
+    s.typed.truncate(n - 1u64)
+    .Redraw
+}
+
+pub fn State.advance(mut s: State, now_ns: u64) {
+    if s.phase is .Running {
+        if now_ns > s.start_ns {
+            s.elapsed_ns = now_ns - s.start_ns
+        }
+        if s.mode is .Time && s.elapsed_ns >= s.duration * 1_000_000_000u64 {
+            s.finish(now_ns)
+            return
+        }
+        if now_ns >= s.last_sample_ns + 1_000_000_000u64 {
+            s.last_sample_ns = now_ns
+            if s.wpm_samples.len() >= 48u64 {
+                s.wpm_samples.drop_front(1u64)
+            }
+            s.wpm_samples.push(s.wpm())
+        }
+    }
+}
+
+fn without_last_byte(text: str) -> str {
+    let n = text.len()
+    if n == 0u64 { return "" }
+    let out = ""
+    for i in 0..n - 1u64 {
+        out.push_byte(text.byte(i) & 127u8)
+    }
+    out
+}
+
+fn State.command_key(mut s: State, code: u32, mods: u8) -> tui.Action {
+    if (mods & terminal.MOD_CTRL) != 0u8 {
+        return .None
+    }
+    if code == terminal.KEY_ESCAPE {
+        s.command_open = false
+        s.command_text = ""
+        return .Redraw
+    }
+    if code == terminal.KEY_ENTER {
+        return s.execute_command()
+    }
+    if code == terminal.KEY_BACKSPACE {
+        s.command_text = without_last_byte(s.command_text)
+        return .Redraw
+    }
+    if code >= 32u32 && code <= 126u32 {
+        s.command_text.push_byte(code.to_u8())
+        return .Redraw
+    }
+    .None
+}
+
+fn State.execute_command(mut s: State) -> tui.Action {
+    let cmd = s.command_text.trim()
+    s.command_open = false
+    s.command_text = ""
+    if cmd == "quit" || cmd == "exit" || cmd == "q" {
+        return .Quit
+    }
+    if cmd == "restart" || cmd == "tab" {
+        s.reset()
+        return .Redraw
+    }
+    if mode_from_slug(cmd) is .Some(m) {
+        s.mode = m
+        s.reset()
+        return .Redraw
+    }
+    if cmd == "punctuation" {
+        s.punctuation = !s.punctuation
+        s.reset()
+        return .Redraw
+    }
+    if cmd == "numbers" {
+        s.numbers = !s.numbers
+        s.reset()
+        return .Redraw
+    }
+    match cmd {
+        "15" => { s.set_duration(15u64); return .Redraw },
+        "30" => { s.set_duration(30u64); return .Redraw },
+        "60" => { s.set_duration(60u64); return .Redraw },
+        "120" => { s.set_duration(120u64); return .Redraw },
+        "help" | "?" => {
+            s.notice = "commands: time words quote zen punctuation numbers 15 30 60 120 restart quit"
+            return .Redraw
+        },
+        "status" => {
+            let msg = "mode: "
+            msg.push(s.mode.label())
+            msg.push(" · duration: ")
+            std.text.push_u64(mut msg, s.duration)
+            if s.punctuation { msg.push(" · punctuation on") }
+            if s.numbers { msg.push(" · numbers on") }
+            s.notice = msg
+            return .Redraw
+        },
+        "clear" => {
+            s.notice = ""
+            return .Redraw
+        },
+        _ => {
+            s.notice = "unknown command - type help"
+            return .Redraw
+        },
+    }
+}
+
+pub fn State.handle_event(mut s: State, ev: terminal.Event) -> tui.Action {
+    match ev {
+        .Key { code, mods, kind, .. } => {
+            if kind == terminal.KEY_RELEASE {
+                return .None
+            }
+            if s.command_open {
+                return s.command_key(code, mods)
+            }
+            if (mods & (terminal.MOD_CTRL | terminal.MOD_ALT | terminal.MOD_SUPER)) != 0u8 {
+                return .None
+            }
+            if code == terminal.KEY_TAB {
+                s.reset()
+                return .Redraw
+            }
+            if code == terminal.KEY_ESCAPE {
+                s.command_open = true
+                s.command_text = ""
+                return .Redraw
+            }
+            if code == terminal.KEY_BACKSPACE {
+                return s.backspace()
+            }
+            if code == terminal.KEY_ENTER {
+                if s.phase is .Finished {
+                    s.reset()
+                    return .Redraw
+                }
+                return .None
+            }
+            if code >= 32u32 && code <= 126u32 {
+                return s.type_byte(code.to_u8(), std.perf.now_ns())
+            }
+            .None
+        },
+        _ => .None,
+    }
+}
+
+pub fn State.telemetry_wpm(s: State) -> u64 {
+    s.wpm()
+}
+
+pub fn State.raw_keys(s: State) -> u64 {
+    s.keystrokes
+}
+
+pub fn State.typed_bytes(s: State) -> u64 {
+    s.typed.len()
+}
+
+pub fn State.target_bytes(s: State) -> u64 {
+    s.target.len()
+}
