@@ -52,7 +52,7 @@ test "post-test results render hero telemetry cards and missed keys on tall term
     assert app.contains("WPM_RATE") && app.contains("PRECISION") && app.contains("LATENCY") && app.contains("CADENCE")
     assert app.contains("MOST MISSED KEYS")
     assert app.contains("TAB — restart test")
-    assert app.contains("ogtype v0.2.0")
+    assert app.contains("ogtype v0.2.1")
 }
 
 test "post-test results stay compact on short terminals" {

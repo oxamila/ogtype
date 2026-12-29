@@ -87,6 +87,20 @@ Language and theme pickers open as submenus. Press `←` to go back, and `esc` t
 - `15`, `30`, `60`, and `120` set the duration (time mode) or word count (words mode).
 - `⚙` opens the command palette.
 
+## Windows Terminal setup
+
+Windows Terminal is the reference terminal for `ogtype`. For the intended design:
+
+- Use **Windows Terminal 1.18+** (included with Windows 11; install it from the Microsoft Store on Windows 10). Legacy `conhost.exe` is not supported.
+- Keep a true monospace font that ships box-drawing, block, and braille glyphs. The Windows Terminal default **Cascadia Mono** / **Cascadia Code** works well; use Cascadia Mono to avoid ligature substitutions:
+  ```json
+  "font": { "face": "Cascadia Mono", "size": 12 }
+  ```
+- A Nerd Font is not required. If you use one, keep it a mono variant; proportional or icon glyphs can misalign cells.
+- Windows Terminal supports 24-bit truecolor. If you launch `ogtype` through a wrapper that hides terminal capabilities, set `COLORTERM=truecolor` before running it.
+- Use a maximized or large window: **80×24** is the minimum compact layout, and **120×36+** shows the full results screen with all four telemetry cards and the missed-keys heatmap.
+- For exact OLED colors (`#131313` surfaces), keep the terminal background opaque; transparency/acrylic changes the background behind the TUI.
+
 ## Development
 
 You need [Blood](https://github.com/anomalyco/blood) `0.0.26` and Clang 16+ (LLVM on Windows) to compile the native app.

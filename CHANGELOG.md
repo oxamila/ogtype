@@ -6,6 +6,15 @@ tagged as `vX.Y.Z` and published automatically by the release workflow.
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-29
+
+### Changed
+
+- WPM card uses a two-row braille sparkline with emerald/cyan gradient coloring.
+- Latency card uses a three-row vertical bar chart colored by keystroke latency (green, cyan, pink).
+- Results screen uses a wider layout matching the post-test design, with centered missed-keys keyboard rows.
+- Added Windows Terminal font, truecolor, and sizing guidance to the README.
+
 ## [0.2.0] - 2026-12-29
 
 ### Added
