@@ -1,6 +1,6 @@
 Package {
     name: "ogtype"
-    version: "0.1.0"
+    version: "0.1.1"
     entry: "ogtype.main"
     ffi: Ffi {}
     deps: [
@@ -10,3 +10,4 @@ Package {
     ]
     grants: []
 }
+

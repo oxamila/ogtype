@@ -38,6 +38,7 @@ Out of scope:
 - Secrets such as `NPM_TOKEN` live only in GitHub Actions secrets and are never committed.
 - Dependency updates for GitHub Actions are grouped through Dependabot.
 - Release publishing uses `npm publish --provenance` from GitHub Actions.
+- The `NPM_TOKEN` secret must be a classic npm Automation token or a granular token with publish access and 2FA bypass enabled; npm rejects CI publishes from tokens that require interactive 2FA.
 
 ## What `ogtype` does not collect
 

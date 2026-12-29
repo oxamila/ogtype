@@ -133,4 +133,4 @@ Releases are automatic through GitHub Actions.
    ```
 5. The `Release` workflow builds native binaries for Linux x64, Linux arm64, macOS arm64, and Windows x64, verifies them, checks the tag matches the package version, and publishes `ogtype` to npm with provenance.
 
-Publishing requires the repository secret `NPM_TOKEN` (an npm automation token with publish access to the `ogtype` package). Store it only in GitHub Actions secrets; never put it in a file or commit it. If npm trusted publishing is configured for the package instead, the workflow's `id-token: write` permission supports that route as well.
+Publishing requires the repository secret `NPM_TOKEN`. Use a classic npm **Automation** token, or a granular token with publish access to `ogtype` and **Bypass 2FA** enabled; a normal token is rejected by npm with `E403` when publishing from CI. Store it only in GitHub Actions secrets; never put it in a file or commit it. If npm trusted publishing is configured for the package instead, the workflow's `id-token: write` permission supports that route as well.

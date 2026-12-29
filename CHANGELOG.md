@@ -6,6 +6,15 @@ tagged as `vX.Y.Z` and published automatically by the release workflow.
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-29
+
+### Changed
+
+- Centered the TUI within a readable maximum width so ultrawide terminals match the intended card proportions.
+- Added bordered keycap-style keyboard rows on tall terminals while keeping the compact keyboard on short ones.
+- Refined telemetry cards with spaced latency bars, a gapped cadence heatmap, card icons, and balanced vertical spacing.
+- Grouped the inline mode bar in a surface pill and aligned header and footer content with the arena.
+
 ## [0.1.0] - 2026-12-29
 
 ### Added
