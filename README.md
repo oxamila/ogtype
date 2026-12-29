@@ -1,0 +1,129 @@
+# ogtype
+
+A high-contrast terminal typing trainer inspired by Monkeytype, written in [Blood](https://github.com/anomalyco/blood). It runs entirely in your terminal with a responsive TUI: a focused typing arena, live keyboard visualizer, and compact workout telemetry.
+
+```
+  ogtype █                      @ punctuation # numbers │ time words quote zen │ 15 30 60 120
+
+          00:25 / 118 wpm                                                   time 30s
+          the quick brown fox jumps over the lazy dog and keeps typing on the line
+          while the next words stay dim until your cursor reaches them
+
+                                    ↻  tab · restart
+                            Q     W     E     R     T     Y     U     I     O     P
+                            A     S     D     F     G     H     J     K     L     ;
+                            Z     X     C     V     B     N     M     ,     .     /
+                                                     space
+
+  ╭───────────────────────────╮ ╭───────────────────────────╮ ╭───────────────────────────╮ ╭──────────────────────────╮
+  │ WPM_RATE             LIVE │ │ PRECISION         OPTIMAL │ │ LATENCY               p95 │ │ CADENCE           STREAK │
+  │ 118 wpm                   │ │ ACC 98.4%                 │ │ 43 ms avg                 │ │ 268 keys                 │
+  │ ▁▂▃▄▅▆▇█▇▆▅▆▇█▇▇██         │ │ ███████████████░          │ │ ▂▃▅▄▆█▇▅▆▇▅▄▆█▇▆▅▄     │ │ ■■■■■■■■■■■■■■             │
+  │                           │ │ CON 92%                   │ │ keystroke interval        │ │ ■■■■■■■■■■■■■■             │
+  │                           │ │ ██████████████░░          │ │                           │ │ ■■■■■■■■■■■■■■             │
+  │                           │ │ ERR: 1  RAW: 121          │ │                           │ │ ■■■■■■■■■■■■■■             │
+  ╰───────────────────────────╯ ╰───────────────────────────╯ ╰───────────────────────────╯ ╰──────────────────────────╯
+
+                                    tab  - restart     esc  - command line
+```
+
+## Features
+
+- **Four practice modes:** timed (`15`, `30`, `60`, `120` seconds), words (`15`, `30`, `60`, `120` words), quotes, and endless zen.
+- **Modifiers:** punctuation and numbers, toggled from the header or the command line.
+- **Live telemetry:** WPM, accuracy, consistency, keystroke latency, raw/error counts, and a cadence heatmap.
+- **Live keyboard:** highlights the next expected key, your most recent key, and recent error keys.
+- **Responsive layout:** adapts to wide, medium, narrow, and short terminals; hides non-essential panels when space is tight.
+- **Mouse and keyboard:** click header controls or use the command line with `esc`.
+- **Single native binary:** compiled with Blood, distributed through one npm package for Linux, macOS, and Windows.
+
+## Install
+
+```sh
+npm install -g ogtype
+ogtype
+```
+
+Or run it without a global install:
+
+```sh
+npx ogtype
+```
+
+Requirements:
+
+- Node.js 18 or newer (only for the npm launcher).
+- A modern terminal with UTF-8 and 256/true color support.
+- Linux x64, Linux arm64, macOS arm64, or Windows x64.
+
+`ogtype` is an interactive TUI and must be run in a real terminal (TTY).
+
+## Usage
+
+| Key | Action |
+| --- | --- |
+| Start typing | begins the current test |
+| `tab` | restart the test with a fresh target |
+| `esc` | open the command line |
+| `enter` | run a command; restart when a test is finished |
+| `backspace` | remove the previous character |
+| `ctrl-c` | quit |
+
+### Command line
+
+Press `esc` and type:
+
+```text
+time        words        quote        zen
+punctuation numbers
+15          30           60           120
+restart     status       clear        help       quit
+```
+
+### Header controls
+
+- `@ punctuation` and `# numbers` toggle modifiers.
+- `time`, `words`, `quote`, and `zen` switch modes.
+- `15`, `30`, `60`, and `120` set the duration (time mode) or word count (words mode).
+- `⚙` opens the command line.
+
+## Development
+
+You need [Blood](https://github.com/anomalyco/blood) `0.0.26` and Clang 16+ (LLVM on Windows) to compile the native app.
+
+```sh
+git clone https://github.com/oxamila/ogtype.git
+cd ogtype
+blood pkg fetch
+blood check
+blood test
+blood lint
+blood build ogtype.main -o dist/ogtype
+```
+
+Run every check the same way CI does:
+
+```sh
+npm run check:blood
+npm test
+```
+
+### Project layout
+
+| Path | Purpose |
+| --- | --- |
+| `package.blood`, `package.lock` | Blood package manifest and pinned dependencies |
+| `engine.blood` | Typing state machine, modes, target generation, stats, command execution |
+| `main.blood` | Responsive TUI drawing, messages, key handling, Blood entry point |
+| `texts.blood` | Word list, quotes, punctuation, keyboard rows, commands |
+| `engine_tests.blood`, `ui_tests.blood` | Blood unit and headless TUI tests |
+| `bin/ogtype.js` | npm launcher that selects the bundled native binary |
+| `vendor/` | Native binaries added by the release workflow (not committed) |
+| `scripts/` | Commit-message and release-metadata checks |
+| `test/` | Node tests for the launcher |
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for the contribution workflow and [SECURITY.md](SECURITY.md) for vulnerability reporting.
+
+## License
+
+MIT © oxamila
