@@ -1,0 +1,51 @@
+name: Bug report
+description: Report a problem with the ogtype terminal typing trainer.
+title: "bug: "
+labels:
+  - bug
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting a problem. For security issues, use the repository's Security tab instead of this form.
+  - type: textarea
+    id: summary
+    attributes:
+      label: What happened?
+      description: Describe the bug and what you expected to happen.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Run `ogtype`
+        2. Choose ...
+        3. Type ...
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: ogtype version
+      placeholder: "0.1.0"
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Terminal and OS
+      placeholder: "Windows Terminal on Windows 11, Ubuntu 24.04, WezTerm on macOS 15..."
+    validations:
+      required: true
+  - type: input
+    id: terminal-size
+    attributes:
+      label: Terminal size (optional)
+      placeholder: "120x36"
+  - type: textarea
+    id: extra
+    attributes:
+      label: Anything else?
+      description: Screenshots or a screen recording help if they do not contain private information.

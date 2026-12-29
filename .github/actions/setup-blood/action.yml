@@ -1,0 +1,57 @@
+name: Setup Blood
+description: Install the pinned Blood toolchain and native build prerequisites.
+
+inputs:
+  version:
+    description: Blood compiler version to install.
+    required: false
+    default: "0.0.26"
+
+runs:
+  using: composite
+  steps:
+    - name: Install Clang and LLD (Linux)
+      if: runner.os == 'Linux'
+      shell: bash
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y clang lld
+        clang --version
+
+    - name: Ensure LLVM (Windows)
+      if: runner.os == 'Windows'
+      shell: pwsh
+      run: |
+        if (-not (Get-Command clang.exe -ErrorAction SilentlyContinue)) {
+          choco install llvm --no-progress -y
+        }
+        $llvm = 'C:\Program Files\LLVM\bin'
+        if (Test-Path $llvm) {
+          Add-Content -Path $env:GITHUB_PATH -Value $llvm
+        }
+        clang --version
+
+    - name: Install Blood (Unix)
+      if: runner.os != 'Windows'
+      shell: bash
+      env:
+        BLOOD_VERSION: ${{ inputs.version }}
+      run: |
+        installer="$(mktemp)"
+        curl -fsSL "https://raw.githubusercontent.com/anomalyco/blood/v${BLOOD_VERSION}/tools/install/install.sh" -o "$installer"
+        sh "$installer" --version "$BLOOD_VERSION" --root "$HOME/.blood"
+        echo "$HOME/.blood/bin" >> "$GITHUB_PATH"
+        "$HOME/.blood/bin/blood" --version
+
+    - name: Install Blood (Windows)
+      if: runner.os == 'Windows'
+      shell: pwsh
+      env:
+        BLOOD_VERSION: ${{ inputs.version }}
+      run: |
+        $installer = Join-Path $env:RUNNER_TEMP 'install-blood.ps1'
+        Invoke-WebRequest -UseBasicParsing -Uri "https://raw.githubusercontent.com/anomalyco/blood/v$env:BLOOD_VERSION/tools/install/install.ps1" -OutFile $installer
+        $root = Join-Path $env:LOCALAPPDATA 'Programs\Blood'
+        pwsh -NoProfile -File $installer -Version $env:BLOOD_VERSION -InstallRoot $root -NoPathUpdate -SkipDoctor
+        Add-Content -Path $env:GITHUB_PATH -Value (Join-Path $root 'bin')
+        & (Join-Path $root 'bin\blood.exe') --version

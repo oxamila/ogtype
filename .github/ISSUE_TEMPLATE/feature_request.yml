@@ -1,0 +1,30 @@
+name: Feature request
+description: Suggest an idea for ogtype.
+title: "feat: "
+labels:
+  - enhancement
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What are you trying to do that is hard or missing today?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: Describe the behavior you would like to see.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: Any other approaches or existing tools you looked at.
+  - type: input
+    id: scope
+    attributes:
+      label: Area
+      placeholder: "engine, UI/layout, keyboard, telemetry, commands, packaging, docs"
