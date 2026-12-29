@@ -1,7 +1,7 @@
 namespace ogtype
 
 priv const SPARK: [str; 8] = ["▁", "▂", "▃", "▄", "▅", "▆", "▇", "█"]
-priv const VERSION: str = "0.2.0"
+priv const VERSION: str = "0.2.1"
 
 priv struct Palette {
     bg: ui.tokens.PackedColor,
@@ -276,6 +276,151 @@ priv fn meter(level: u64, max: u64, width: u64) -> (str, str) {
         empty.push("░")
     }
     (full, empty)
+}
+
+priv fn braille_bit(row: u64, col: u64) -> u32 {
+    if col == 0u64 {
+        if row == 0u64 { 0x01u32 }
+        else if row == 1u64 { 0x02u32 }
+        else if row == 2u64 { 0x04u32 }
+        else { 0x40u32 }
+    } else {
+        if row == 0u64 { 0x08u32 }
+        else if row == 1u64 { 0x10u32 }
+        else if row == 2u64 { 0x20u32 }
+        else { 0x80u32 }
+    }
+}
+
+priv fn spark_color(col: u64, width: u64, p: Palette) -> ui.tokens.PackedColor {
+    if width == 0u64 {
+        return p.secondary
+    }
+    let pct = (col * 100u64) / width
+    if pct < 30u64 {
+        p.primary
+    } else if pct < 72u64 {
+        p.secondary
+    } else {
+        p.primary
+    }
+}
+
+priv fn draw_braille_sparkline(samples: Vec<u64>, width: u64, height: u64, p: Palette, mut v: tui.View<Msg>) {
+    let w = if width < 4u64 { 4u64 } else { width }
+    let h = if height < 1u64 { 1u64 } else { height }
+    let pixel_w = w * 2u64
+    let pixel_h = h * 4u64
+    let grid = Vec.filled<u32>(w * h, 0u32)
+    let n = samples.len()
+    let lo = if n == 0u64 { 0u64 } else { samples[0u64] }
+    let hi = lo
+    if n > 0u64 {
+        for i in 0..n {
+            if samples[i] < lo { lo = samples[i] }
+            if samples[i] > hi { hi = samples[i] }
+        }
+    }
+    let span = hi - lo
+    let has_prev = false
+    let prev_y_var = pixel_h - 1u64
+    for x in 0..pixel_w {
+        let y = if n == 0u64 {
+            pixel_h - 1u64
+        } else if span == 0u64 {
+            pixel_h / 2u64
+        } else {
+            let ix = (x * n) / pixel_w
+            let drop = ((samples[ix] - lo) * (pixel_h - 3u64)) / span
+            pixel_h - 2u64 - drop
+        }
+        let cc = x / 2u64
+        let dot_col = x % 2u64
+        if !has_prev {
+            let cr = y / 4u64
+            let dot_row = y % 4u64
+            if cr < h && cc < w {
+                let ix = cr * w + cc
+                grid[ix] = grid[ix] | braille_bit(dot_row, dot_col)
+            }
+            prev_y_var = y
+            has_prev = true
+        } else {
+            let low_y = if prev_y_var < y { prev_y_var } else { y }
+            let high_y = if prev_y_var > y { prev_y_var } else { y }
+            let yy = low_y
+            while yy <= high_y {
+                let cr = yy / 4u64
+                let dot_row = yy % 4u64
+                if cr < h && cc < w {
+                    let ix = cr * w + cc
+                    grid[ix] = grid[ix] | braille_bit(dot_row, dot_col)
+                }
+                yy += 1u64
+            }
+            prev_y_var = y
+        }
+    }
+    for row in 0..h {
+        v.rich(width: .Fill, height: .fixed(1)) { mut v =>
+            for col in 0..w {
+                let mask = grid[row * w + col]
+                let fg = spark_color(col, w, p)
+                if mask == 0u32 {
+                    v.span(" ", foreground: fg)
+                } else {
+                    v.span(std.text.from_scalar(0x2800u32 + mask), foreground: fg)
+                }
+            }
+        }
+    }
+}
+
+priv fn latency_color(ms: u64, p: Palette) -> ui.tokens.PackedColor {
+    if ms <= 40u64 {
+        p.primary
+    } else if ms <= 75u64 {
+        p.secondary
+    } else {
+        p.tertiary
+    }
+}
+
+priv fn draw_latency_chart(samples: Vec<u64>, width: u64, height: u64, p: Palette, mut v: tui.View<Msg>) {
+    let w = if width < 4u64 { 4u64 } else { width }
+    let h = if height < 1u64 { 1u64 } else { height }
+    let bars = if w < 3u64 { 1u64 } else { (w + 1u64) / 2u64 }
+    let n = samples.len()
+    let peak = if n == 0u64 { 100u64 } else { latency_peak(samples) }
+    let ceiling = if peak < 100u64 { 100u64 } else { peak }
+    let levels = h * 8u64
+    for row in 0..h {
+        v.rich(width: .Fill, height: .fixed(1)) { mut v =>
+            for col in 0..bars {
+                if col > 0u64 {
+                    v.span(" ")
+                }
+                let value = if n == 0u64 {
+                    0u64
+                } else {
+                    let ix = (col * n) / bars
+                    samples[ix]
+                }
+                let lvl = if ceiling == 0u64 { 0u64 } else { (value * levels) / ceiling }
+                let from_bottom = h - 1u64 - row
+                let base = from_bottom * 8u64
+                let rem = if lvl > base { lvl - base } else { 0u64 }
+                let glyph = if rem >= 8u64 {
+                    "█"
+                } else if rem == 0u64 {
+                    " "
+                } else {
+                    SPARK[rem - 1u64]
+                }
+                v.span(glyph, foreground: latency_color(value, p))
+            }
+        }
+    }
 }
 
 @derive(Copy)
@@ -653,7 +798,7 @@ priv fn draw_card_header(mut v: tui.View<Msg>, label: str, badge: str, color: ui
 }
 
 priv fn draw_wpm_card(s: State, p: Palette, mut v: tui.View<Msg>, inner_w: u64) {
-    let badge = if inner_w >= 22u64 { "LIVE/FINAL" } else { "FINAL" }
+    let badge = if inner_w >= 21u64 { "LIVE/FINAL" } else { "FINAL" }
     v.col_keyed("wpm-card", card_box_themed(p)) { mut v =>
         draw_card_header(mut v, "◈ WPM_RATE", badge, p.secondary)
         v.spacer(.Fill, .fixed(1))
@@ -663,16 +808,8 @@ priv fn draw_wpm_card(s: State, p: Palette, mut v: tui.View<Msg>, inner_w: u64) 
             v.text("wpm", foreground: p.outline)
         }
         v.spacer(.Fill, .fixed(1))
-        let peak = if s.wpm_samples.len() == 0u64 { 120u64 } else {
-            let hi = 1u64
-            for i in 0..s.wpm_samples.len() {
-                if s.wpm_samples[i] > hi { hi = s.wpm_samples[i] }
-            }
-            hi
-        }
         let w = if inner_w < 6u64 { 6u64 } else if inner_w > 32u64 { 32u64 } else { inner_w }
-        v.text(sparkline(s.wpm_samples, w, peak), foreground: p.secondary, width: .Fill)
-        v.spacer(.Fill, .fixed(1))
+        draw_braille_sparkline(s.wpm_samples, w, 2u64, p, mut v)
     }
 }
 
@@ -712,15 +849,13 @@ priv fn draw_latency_card(s: State, p: Palette, mut v: tui.View<Msg>, inner_w: u
     v.col_keyed("latency-card", card_box_themed(p)) { mut v =>
         draw_card_header(mut v, "◆ LATENCY", "p95", p.secondary)
         v.spacer(.Fill, .fixed(1))
-        v.spacer(.Fill, .fixed(1))
         v.row_keyed("lat-val", gap: 1, align: .Center) { mut v =>
             v.text(dec(s.latency_avg_ms()), foreground: p.on_surface, bold: true)
             v.text("ms avg", foreground: p.outline)
         }
         v.spacer(.Fill, .fixed(1))
-        v.spacer(.Fill, .fixed(1))
         let w = if inner_w < 6u64 { 6u64 } else if inner_w > 32u64 { 32u64 } else { inner_w }
-        v.text(latency_bars(s.latency, w), foreground: p.tertiary, width: .Fill)
+        draw_latency_chart(s.latency, w, 3u64, p, mut v)
     }
 }
 
@@ -844,7 +979,7 @@ priv fn draw_missed_keys(s: State, p: Palette, mut v: tui.View<Msg>) {
         for r in 0..3u64 {
             let row_chars = KEY_ROWS[r]
             v.indexed(r) { mut v =>
-                v.row_keyed("missed-row", gap: 1, align: .Center) { mut v =>
+                v.row_keyed("missed-row", gap: 1, align: .Center, width: .Fill, justify: .Center) { mut v =>
                     for j in 0..row_chars.len() {
                         let k = row_chars.byte(j)
                         let count = if (k & 127u8).to_u64() < s.key_errors.len() { s.key_errors[(k & 127u8).to_u64()] } else { 0u8 }
@@ -1246,7 +1381,8 @@ priv fn draw_overlay(s: State, p: Palette, mut v: tui.View<Msg>, view_cols: u64,
 pub fn draw(s: State, mut v: tui.View<Msg>) {
     let view_cols = v.width().to_u64()
     let rows = v.height().to_u64()
-    let frame = if view_cols > 96u64 { 96u64 } else { view_cols }
+    let max_frame = if s.phase is .Finished { 108u64 } else { 96u64 }
+    let frame = if view_cols > max_frame { max_frame } else { view_cols }
     let cols = if frame > 2u64 { frame - 2u64 } else { frame }
     let now_ns = v.now()
     let active_theme = if s.has_theme_preview { s.theme_preview } else { s.theme }
@@ -1254,7 +1390,7 @@ pub fn draw(s: State, mut v: tui.View<Msg>) {
     let show_keyboard = s.keyboard_visible && cols >= 46u64 && rows >= 18u64
     v.col_keyed("root", width: .Fill, height: .Fill, background: p.bg, align: .Center) { mut v =>
         if s.phase is .Finished {
-            v.col_keyed("frame", width: .Fill, max_width: 96u16, height: .Fill, gap: 0, background: p.bg) { mut v =>
+            v.col_keyed("frame", width: .Fill, max_width: 108u16, height: .Fill, gap: 0, background: p.bg) { mut v =>
                 draw_results(s, p, mut v, cols, rows, now_ns, active_theme)
             }
         } else {
